@@ -1,0 +1,25 @@
+# 依赖与构建产物
+node_modules/
+dist/
+build/
+
+# 个人数据：记忆库永远不进仓库
+memories.json
+memories.pending.json
+memories.pending.done
+*.pending.json
+
+# 备份与临时文件
+*.bak
+*.bak-*
+client.js.bak-*
+.tmp/
+*.log
+route-ready.txt
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,40 @@
+{
+  "name": "dsh-memory-constellation",
+  "version": "1.0.0",
+  "private": false,
+  "description": "跨会话长期记忆：可编辑、可连线、会衰减的记忆库 + 左侧栏星系可视化 + memory_* 工具 + 每步激活注入。Cross-session long-term memory for DSH: an editable, linkable, decaying memory store with a galaxy map.",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "cordis",
+    "plugin",
+    "memory",
+    "long-term-memory",
+    "visualization"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": []
+    }
+  }
+}

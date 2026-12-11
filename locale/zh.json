@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "记忆星图",
+    "description": "跨会话长期记忆系统：每条记忆是一颗星，可改可删可连线、按权重与遗忘曲线衰减；聊天时自动激活相关记忆注入当前步骤，模型可用 memory_write / memory_recall / memory_forget / memory_link 管理同一份库。左侧栏图标打开星图。"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Memory Constellation",
+    "description": "Cross-session long-term memory: every memory is a star you can edit, delete, link and weigh, decaying on a forgetting curve; relevant memories are activated and injected each step, and the model manages the same store through memory_write / memory_recall / memory_forget / memory_link. Open the star map from the left sidebar."
+  }
+}

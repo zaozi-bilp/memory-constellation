@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Memory Constellation">
+  <defs>
+    <radialGradient id="mcGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#7fe3ff" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#7fe3ff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g fill="none" stroke="#3f8ae0" stroke-width="1.6" stroke-linecap="round" opacity="0.75">
+    <path d="M11 44 L24 30 L38 39 L51 20"/>
+    <path d="M24 30 L36 14"/>
+    <path d="M38 39 L46 50"/>
+  </g>
+  <circle cx="32" cy="32" r="26" fill="url(#mcGlow)"/>
+  <g fill="#3f8ae0">
+    <circle cx="11" cy="44" r="3.2"/>
+    <circle cx="24" cy="30" r="4.2"/>
+    <circle cx="38" cy="39" r="3.6"/>
+    <circle cx="51" cy="20" r="3"/>
+    <circle cx="36" cy="14" r="2.6"/>
+    <circle cx="46" cy="50" r="2.8"/>
+  </g>
+  <g fill="#ffffff" opacity="0.92">
+    <circle cx="24" cy="30" r="1.6"/>
+    <circle cx="38" cy="39" r="1.4"/>
+  </g>
+</svg>
