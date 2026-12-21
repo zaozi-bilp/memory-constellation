@@ -13,23 +13,31 @@
  * Artwork is canvas; chrome around it uses host theme tokens.
  */
 window.__ModuleLoader__.load({
-  id: 'dsh-memory-constellation',
+  id: '@local/memory-constellation',
   factory(require) {
     'use strict';
 
     const React = require('react');
     const h = React.createElement;
 
-    const BUILD = 'v1.0.0';
+    const BUILD = 'v11.0.0';
     const NS = 'memory-constellation';
     const PANEL_ID = 'memory-constellation';
     const STORE_KEY = 'dsh-memory-constellation/v2';
     const INDEX_KEY = 'dsh-memory-constellation/index';
+    const LEFT_KEY = 'dsh-memory-constellation/left';
+    const RECALL_KEY = 'dsh-memory-constellation/recall';
+    const LOOK_KEY = 'dsh-memory-constellation/look';
+    const CLUSTER_INTRO_KEY = 'dsh-memory-constellation/seen-clusters';
     const DENSITY_KEY = 'dsh-memory-constellation/density';
     const DENSITY_STEPS = [0.7, 1, 1.4];
     const GAP_KEY = 'dsh-memory-constellation/gapfill';
     const GAP_STEPS = [1, 1.8, 2.6];
+    const DUST_KEY = 'dsh-memory-constellation/dustgain';
+    const DUST_STEPS = [0.72, 1, 1.3];
     const DAY = 86400000;
+    /** 和宿主 index.js 的 HALF_LIFE 保持同一口径（天）。 */
+    const HALF_LIFE = { fact: 180, pref: 365, commit: 120, event: 60, mind: 45, scar: 3650, now: 30 };
 
     /* ═══════════════════════════════════════════════════════════
        Text
@@ -74,6 +82,11 @@ window.__ModuleLoader__.load({
       'use.density': '盘面',
       'use.gap': '臂间',
       'gap.hint': '臂间填充：只调"缝里的尘"，不动旋臂。觉得臂间空了调浓，觉得臂被糊了调淡',
+      'use.dust': '尘点',
+      'dust.soft': '柔',
+      'dust.mid': '中',
+      'dust.hard': '实',
+      'dust.hint': '尘点颗粒：实=更亮更硬（一颗颗分得清），柔=更暗更融（更像雾）。觉得棉絮就往实调',
       'density.hint': '盘面浓度（辉光 + 薄雾）：觉得臂间太空就调浓，觉得臂糊了就调淡',
       'new.title': '新的记忆',
       'new.date': '今天',
@@ -142,6 +155,128 @@ window.__ModuleLoader__.load({
       'intro.l2': '每一颗星是一条记忆，越往右越近；淡的那些快被忘掉了。',
       'intro.l3': '它和模型下一句话用的记忆，是同一份库。',
       'intro.enter': '进 入',
+      'tool.index': '索引',
+      'tool.clusters': '星座',
+      'tool.tidy': '整理',
+      'tool.recall': '回想',
+      'tool.look': '观感',
+      'tool.detail': '详情',
+      'tool.iso': '孤岛',
+      'tool.replay': '▶ 重播',
+      'tool.pause': '❚❚ 暂停',
+      'tool.new': '＋ 新星',
+      'tool.fit': '全览',
+      'look.title': '观感',
+      'look.note': '只调画面，不动记忆。',
+      'look.density': '盘面',
+      'look.gap': '臂间',
+      'look.dust': '尘点',
+      'filter.hint': '点一下只看这类；再点一下恢复',
+      'clusters.title': '星 座',
+      'clusters.sub': 'CONSTELLATIONS',
+      'clusters.groups': '组',
+      'clusters.stars': '星',
+      'clusters.hint': '同一主题的星，聚成一组；点一下聚焦，点空白处回到整个银河。',
+      'clusters.allSky': '整个银河',
+      'clusters.empty': '还没有攒出星座。',
+      'clusters.recent': '最近',
+      'clusters.rename': '改名',
+      'clusters.save': '保存',
+      'clusters.cancel': '取消',
+      'clusters.namePlaceholder': '星座名字',
+      'clusters.renamed': '星座已改名',
+      'clusters.focus': '聚焦这组',
+      'clusters.members': '组里的星',
+      'clusters.all': '全部星座',
+      'clusters.moreBefore': '还有 ',
+      'clusters.moreAfter': ' 颗 · 点一颗星看它的原文',
+      'clusters.countAt': '最近更新 ',
+      'mode.cluster': '当前星座',
+      'mode.tidy': '整理模式',
+      'mode.tidyHint': '只建议，不动手',
+      'mode.tidyHint2': '点「合并 / 连线」才写入',
+      'recall.title': '回 想',
+      'recall.sub': 'RECALL',
+      'recall.live': 'LIVE',
+      'recall.hint': '我每次开口前，都会拿你这句话去唤醒记忆。亮起来的那几条，就是这一步真正被我想起来的。',
+      'recall.query': '这一步的输入',
+      'recall.hits': '本次点亮',
+      'recall.unit': '条',
+      'recall.sort': '按激活强度',
+      'recall.direct': '直接命中',
+      'recall.spread': '一跳扩散',
+      'recall.both': '命中+扩散',
+      'recall.match': '匹配',
+      'recall.via': '经',
+      'recall.nearBefore': '还有 ',
+      'recall.nearMid': ' 条接近门槛（',
+      'recall.nearAfter': '）',
+      'recall.history': '最近的回想起',
+      'recall.localOnly': '只留在本机',
+      'recall.clear': '清空',
+      'recall.empty': '还没有回想记录。和我说句话，这里会亮起我想到的记忆。',
+      'recall.emptyHits': '这一步没有命中任何记忆。',
+      'recall.tool': '工具召回',
+      'recall.auto': '自动召回',
+      'recall.cleared': '回想记录已清空',
+      'mode.recall': '正在回想',
+      'mode.recallLit': '条被点亮',
+      'recall.toggleTitle': '看这一步点亮了哪些记忆',
+      'tidy.title': '整 理',
+      'tidy.sub': 'TIDY',
+      'tidy.suggestions': '条建议',
+      'tidy.merge': '合并',
+      'tidy.link': '补线',
+      'tidy.sleep': '休眠',
+      'tidy.summary': '把重复的合掉、把该连的补上、让冷掉的安静下来。',
+      'tidy.similar': '相似度',
+      'tidy.suggest': '建议',
+      'tidy.mergeBtn': '合并',
+      'tidy.editBtn': '改一改',
+      'tidy.skipBtn': '跳过',
+      'tidy.cancel': '取消',
+      'tidy.saveMerge': '保存并合并',
+      'tidy.linkBtn': '连线',
+      'tidy.shared': '共享标签',
+      'tidy.linkWhy': '共享标签：',
+      'tidy.sleepEmpty': '没有需要休眠的记忆。',
+      'tidy.sleepHint': '30 天没被想起、且没钉住的星会变灰、慢慢往外移。它们没有消失，只是不再抢注意力。',
+      'tidy.weaken': '降权',
+      'tidy.pin': '钉住',
+      'tidy.pinned': '已钉住',
+      'tidy.weakened': '已降权',
+      'tidy.lastUsed': '上次想起',
+      'tidy.neverUsed': '还没想起过',
+      'tidy.daysAgoBefore': '休眠 ',
+      'tidy.daysAgoAfter': ' 天',
+      'tidy.policyTitle': '整理只做三件事',
+      'tidy.policy': '合并重复的 · 补线语义相邻的 · 休眠 30 天没被想起的。不动钉住的星；删除永远由你亲手点。每次合并前自动留一份备份。',
+      'tidy.footer': '全部在本机计算 · 未自动修改任何记忆',
+      'tidy.undo': '撤销上次合并',
+      'tidy.undoTitle': '上次合并：',
+      'tidy.merged': '已合并，可撤销',
+      'tidy.undone': '已撤销合并',
+      'tidy.noMerge': '没有足够相似的记忆可以合并。',
+      'tidy.noLink': '没有明显的补线候选。',
+      'tidy.loading': '正在算…',
+      'tidy.end': '已经到底了。',
+      'tidy.dormant': '休眠中',
+      'health.halfLife': '半衰期',
+      'health.days': '天',
+      'health.today': '今天',
+      'health.after': '天后',
+      'health.weight': '权重',
+      'health.lastUsed': '上次想起',
+      'health.never': '还没想起过',
+      'health.pin': '钉住',
+      'health.unpin': '取消钉住',
+      'health.weaken': '降权',
+      'health.open': '看原条',
+      'health.pinnedTag': '已钉住',
+      'health.notPinned': '未钉住',
+      'health.noDecay': '不衰减',
+      'help.k10': 'C 开关星座抽屉，T 开关整理抽屉，V 开关右侧回想。左侧三个抽屉同一时间只开一个。',
+      'help.k11': '回想记录只留在本机的 recalls.json，可随时清空；整理只给建议，不自动删除。',
     };
 
     const EN = {
@@ -183,6 +318,11 @@ window.__ModuleLoader__.load({
       'use.density': 'disc',
       'use.gap': 'gaps',
       'gap.hint': 'Gap fill: only the dust between arms, never the arms themselves',
+      'use.dust': 'grain',
+      'dust.soft': 'soft',
+      'dust.mid': 'mid',
+      'dust.hard': 'hard',
+      'dust.hint': 'Dust grain: harder = brighter separated grains, softer = dimmer and blended. Turn it harder if it looks cottony',
       'density.hint': 'Disc density (glow + haze): raise it if the space between arms feels empty, lower it if arms go mushy',
       'new.title': 'New memory',
       'new.date': 'Today',
@@ -251,6 +391,128 @@ window.__ModuleLoader__.load({
       'intro.l2': 'Each star is one memory; nearer to the right, dimmer means fading.',
       'intro.l3': 'It is the same store the model recalls from next turn.',
       'intro.enter': 'Enter',
+      'tool.index': 'Index',
+      'tool.clusters': 'Clusters',
+      'tool.tidy': 'Tidy',
+      'tool.recall': 'Recall',
+      'tool.look': 'Look',
+      'tool.detail': 'Details',
+      'tool.iso': 'Islands',
+      'tool.replay': '▶ Replay',
+      'tool.pause': '❚❚ Pause',
+      'tool.new': '+ Star',
+      'tool.fit': 'Fit',
+      'look.title': 'Look',
+      'look.note': 'Only the visuals — never the memories.',
+      'look.density': 'Disc',
+      'look.gap': 'Gaps',
+      'look.dust': 'Grain',
+      'filter.hint': 'Click to show only these; click again to restore',
+      'clusters.title': 'C O N S T E L L A T I O N S',
+      'clusters.sub': 'CONSTELLATIONS',
+      'clusters.groups': 'groups',
+      'clusters.stars': 'stars',
+      'clusters.hint': 'Stars on the same theme are grouped together; click to focus, click empty space to return to the whole galaxy.',
+      'clusters.allSky': 'Whole galaxy',
+      'clusters.empty': 'No constellations yet.',
+      'clusters.recent': 'updated',
+      'clusters.rename': 'Rename',
+      'clusters.save': 'Save',
+      'clusters.cancel': 'Cancel',
+      'clusters.namePlaceholder': 'Constellation name',
+      'clusters.renamed': 'Constellation renamed',
+      'clusters.focus': 'Focus group',
+      'clusters.members': 'Stars in this group',
+      'clusters.all': 'All constellations',
+      'clusters.moreBefore': 'and ',
+      'clusters.moreAfter': ' more · click a star to read it',
+      'clusters.countAt': 'updated ',
+      'mode.cluster': 'Constellation',
+      'mode.tidy': 'Tidy mode',
+      'mode.tidyHint': 'Suggestions only',
+      'mode.tidyHint2': 'Writes only when you confirm',
+      'recall.title': 'R E C A L L',
+      'recall.sub': 'RECALL',
+      'recall.live': 'LIVE',
+      'recall.hint': 'Before I answer, I use your message to wake memories. The lit stars are what this step recalls.',
+      'recall.query': 'This step’s input',
+      'recall.hits': 'Recalled now',
+      'recall.unit': 'items',
+      'recall.sort': 'by activation',
+      'recall.direct': 'direct',
+      'recall.spread': 'one-hop',
+      'recall.both': 'direct+spread',
+      'recall.match': 'matched',
+      'recall.via': 'via',
+      'recall.nearBefore': '',
+      'recall.nearMid': ' more near the threshold (',
+      'recall.nearAfter': ')',
+      'recall.history': 'Recent recalls',
+      'recall.localOnly': 'stays local',
+      'recall.clear': 'Clear',
+      'recall.empty': 'No recalls yet. Say something and the memories I wake will light up here.',
+      'recall.emptyHits': 'Nothing was recalled this step.',
+      'recall.tool': 'tool recall',
+      'recall.auto': 'auto recall',
+      'recall.cleared': 'Recall log cleared',
+      'mode.recall': 'Recalling',
+      'mode.recallLit': 'lit',
+      'recall.toggleTitle': 'See which memories this step woke',
+      'tidy.title': 'T I D Y',
+      'tidy.sub': 'TIDY',
+      'tidy.suggestions': 'suggestions',
+      'tidy.merge': 'Merge',
+      'tidy.link': 'Link',
+      'tidy.sleep': 'Sleep',
+      'tidy.summary': 'Merge near-duplicates, add missing links, let cold stars rest.',
+      'tidy.similar': 'similarity',
+      'tidy.suggest': 'Suggestion',
+      'tidy.mergeBtn': 'Merge',
+      'tidy.editBtn': 'Edit',
+      'tidy.skipBtn': 'Skip',
+      'tidy.cancel': 'Cancel',
+      'tidy.saveMerge': 'Save & merge',
+      'tidy.linkBtn': 'Link',
+      'tidy.shared': 'shared tags',
+      'tidy.linkWhy': 'Shared tags: ',
+      'tidy.sleepEmpty': 'Nothing needs to sleep.',
+      'tidy.sleepHint': 'Stars unseen for 30 days and not pinned fade and drift out. They are still here, just quieter.',
+      'tidy.weaken': 'Weaken',
+      'tidy.pin': 'Pin',
+      'tidy.pinned': 'Pinned',
+      'tidy.weakened': 'Weakened',
+      'tidy.lastUsed': 'last used',
+      'tidy.neverUsed': 'never used',
+      'tidy.daysAgoBefore': 'dormant ',
+      'tidy.daysAgoAfter': 'd',
+      'tidy.policyTitle': 'Tidy only does three things',
+      'tidy.policy': 'Merge near-duplicates, link neighbours, rest cold stars. Pinned stars stay untouched; deletion is always yours. Every merge keeps a backup.',
+      'tidy.footer': 'Computed locally · nothing changes without you',
+      'tidy.undo': 'Undo last merge',
+      'tidy.undoTitle': 'Last merge: ',
+      'tidy.merged': 'Merged — you can undo',
+      'tidy.undone': 'Merge undone',
+      'tidy.noMerge': 'No near-duplicate memories right now.',
+      'tidy.noLink': 'No obvious link candidates.',
+      'tidy.loading': 'Working…',
+      'tidy.end': 'That’s all.',
+      'tidy.dormant': 'dormant',
+      'health.halfLife': 'half-life',
+      'health.days': 'days',
+      'health.today': 'today',
+      'health.after': 'later',
+      'health.weight': 'weight',
+      'health.lastUsed': 'last used',
+      'health.never': 'never used',
+      'health.pin': 'Pin',
+      'health.unpin': 'Unpin',
+      'health.weaken': 'Weaken',
+      'health.open': 'Open',
+      'health.pinnedTag': 'pinned',
+      'health.notPinned': 'not pinned',
+      'health.noDecay': 'never decays',
+      'help.k10': 'C toggles constellations, T toggles tidy, V toggles recall. Only one left drawer opens at a time.',
+      'help.k11': 'Recall history stays in local recalls.json and can be cleared; tidy never deletes on its own.',
     };
 
     /* ═══════════════════════════════════════════════════════════
@@ -313,6 +575,7 @@ window.__ModuleLoader__.load({
       ['n01', 'n07', .6], ['n02', 'n03', .5], ['n04', 'n05', .7],
       ['n06', 'n02', .4], ['n05', 'n01', .35], ['n07', 'n04', .45],
     ];
+
 
     function seedData() {
       return {
@@ -435,10 +698,39 @@ window.__ModuleLoader__.load({
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(body || {}),
       });
-      if (!res.ok) throw new Error(action + ' HTTP ' + res.status);
+      if (!res.ok) {
+        let detail = '';
+        try {
+          const errPayload = await res.json();
+          if (errPayload && errPayload.error) detail = ' · ' + errPayload.error;
+        } catch (err) {
+          /* keep the HTTP status as the message */
+        }
+        throw new Error(action + ' HTTP ' + res.status + detail);
+      }
       const payload = await res.json();
       if (!payload || payload.ok !== true) throw new Error((payload && payload.error) || action + ' failed');
       return payload;
+    }
+
+    async function apiRecalls(since) {
+      const res = await fetch(API + 'recalls?since=' + encodeURIComponent(String(since || 0)), {
+        method: 'GET',
+        headers: { accept: 'application/json' },
+        cache: 'no-store',
+      });
+      if (!res.ok) throw new Error('recalls HTTP ' + res.status);
+      return res.json();
+    }
+
+    async function apiTidy() {
+      const res = await fetch(API + 'tidy', {
+        method: 'GET',
+        headers: { accept: 'application/json' },
+        cache: 'no-store',
+      });
+      if (!res.ok) throw new Error('tidy HTTP ' + res.status);
+      return res.json();
     }
 
     /** 一条记忆 → 一颗星（引擎要的数据形状）。 */
@@ -705,6 +997,180 @@ window.__ModuleLoader__.load({
 .dswmc-panel .dswmc-field{margin-bottom:8px}
 .dswmc-panel .dswmc-field textarea{min-height:56px}
 .dswmc-toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);z-index:18;padding:6px 14px;border-radius:99px;border:1px solid rgba(127,227,255,.24);background:rgba(8,16,28,.88);color:#cfe9ff;font-size:10.5px;letter-spacing:.1em;pointer-events:none;transition:opacity .3s,transform .3s}
+/* ═══════════════ v11: grouped toolbar / look popover / stats filters ═══════════════ */
+.dswmc-stats .dswmc-statbtn{border:0;background:transparent;font:inherit;color:inherit;letter-spacing:inherit;padding:1px 5px;margin:0 1px;border-radius:5px;cursor:pointer;transition:background .16s,color .16s;white-space:nowrap}
+.dswmc-stats .dswmc-statbtn:hover{color:#dceeff;background:rgba(120,180,255,.08)}
+.dswmc-stats .dswmc-statbtn.on{color:#eaf8ff;background:rgba(127,227,255,.13);box-shadow:inset 0 0 0 1px rgba(127,227,255,.26)}
+.dswmc-tools{max-width:calc(100% - 32px);flex-wrap:wrap;justify-content:flex-end;row-gap:5px}
+.dswmc-toolgroup{display:flex;align-items:center;gap:1px;padding:3px;border:1px solid rgba(120,180,255,.13);border-radius:9px;background:rgba(9,16,28,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 8px 22px rgba(1,4,10,.22)}
+.dswmc-toolgroup .dswmc-abtn{border:0;background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:5px 9px;border-radius:6px;letter-spacing:.03em;color:#8faac9;font-size:11px}
+.dswmc-toolgroup .dswmc-abtn:hover{background:rgba(120,180,255,.1);color:#eaf8ff;box-shadow:none}
+.dswmc-toolgroup .dswmc-abtn.on{color:#eaf8ff;background:rgba(110,190,255,.13);box-shadow:inset 0 0 0 1px rgba(127,227,255,.22)}
+.dswmc-toolgroup .dswmc-abtn.accent{color:#ffd6a8}
+.dswmc-tn{font-size:9.5px;opacity:.6;margin-left:4px;letter-spacing:0;font-variant-numeric:tabular-nums}
+.dswmc-lookmask{position:absolute;inset:0;z-index:17;background:transparent}
+.dswmc-lookpop{position:absolute;top:98px;right:18px;z-index:18;width:264px;padding:12px 13px 10px;border:1px solid rgba(120,180,255,.16);border-radius:11px;background:linear-gradient(200deg,rgba(9,16,29,.94),rgba(4,8,15,.97));backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 18px 44px rgba(1,4,10,.55)}
+.dswmc-lookhead{display:flex;align-items:baseline;gap:7px;margin-bottom:8px;font-size:10px;letter-spacing:.22em;color:#a9c8e8}
+.dswmc-lookhead small{font-size:8px;color:#4f6b8c;letter-spacing:.04em}
+.dswmc-lookrow{display:flex;align-items:center;gap:9px;padding:6px 0;border-top:1px solid rgba(120,180,255,.07)}
+.dswmc-lookrow>label{flex:0 0 40px;font-size:10px;letter-spacing:.08em;color:#6f8dad}
+.dswmc-seg{flex:1;display:flex;gap:3px}
+.dswmc-seg button{flex:1;border:1px solid rgba(120,180,255,.12);background:transparent;color:#6f8dad;font:inherit;font-size:10px;letter-spacing:.03em;padding:4px 0;border-radius:5px;cursor:pointer}
+.dswmc-seg button:hover{color:#cfeaff;border-color:rgba(127,227,255,.3)}
+.dswmc-seg button.on{color:#eaf8ff;background:rgba(127,227,255,.11);border-color:rgba(127,227,255,.3)}
+.dswmc-lookfoot{margin-top:6px;padding-top:8px;border-top:1px solid rgba(120,180,255,.07);font-size:9px;color:#4f6b8c;letter-spacing:.02em}
+
+/* ═══════════════ v11: mode hint / recall drawer ═══════════════ */
+.dswmc-modehint{position:absolute;left:18px;top:60px;z-index:7;display:flex;align-items:center;gap:7px;padding:6px 10px;border-radius:8px;border:1px solid rgba(127,227,255,.2);background:rgba(7,13,24,.62);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:10px;letter-spacing:.05em;color:#8fb3d6;white-space:nowrap;pointer-events:none;max-width:min(360px,calc(100% - 580px));overflow:hidden;text-overflow:ellipsis}
+.dswmc-modehint b{color:#eaf8ff;font-weight:500}
+.dswmc-modehint small{font-size:9px;color:#6f8dad;margin-left:2px}
+.dswmc-modehint .mk{width:6px;height:6px;background:#7fe3ff;transform:rotate(45deg);box-shadow:0 0 9px #7fe3ff;flex:0 0 auto}
+.dswmc-modehint.warm{border-color:rgba(255,196,110,.24);color:#c9b08d}
+.dswmc-modehint.warm .mk{background:#ffbe7a;box-shadow:0 0 9px #ffbe7a}
+.dswmc-recall{position:absolute;top:98px;right:14px;bottom:104px;width:318px;z-index:8;display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(120,180,255,.14);border-radius:11px;background:linear-gradient(200deg,rgba(9,16,29,.88),rgba(5,9,17,.95));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 18px 44px rgba(2,5,12,.5);opacity:0;transform:translateX(116%);pointer-events:none;transition:transform .38s cubic-bezier(.22,.9,.28,1),opacity .3s}
+.dswmc-recall.on{opacity:1;transform:translateX(0);pointer-events:auto}
+.dswmc-rhead{flex:0 0 auto;padding:12px 14px 8px;border-bottom:1px solid rgba(120,180,255,.08);display:flex;align-items:center;gap:7px}
+.dswmc-rhead h3{margin:0;font-size:11px;font-weight:500;letter-spacing:.3em;color:#d4e8fb;display:flex;align-items:center;gap:7px}
+.dswmc-rhead h3 small{font-size:8px;letter-spacing:.16em;color:#3f5878;font-weight:400}
+.dswmc-rlive{margin-left:auto;display:inline-flex;align-items:center;gap:5px;font-size:8.5px;letter-spacing:.18em;color:#7fe3ff}
+.dswmc-rlive i{width:5px;height:5px;border-radius:50%;background:#7fe3ff;box-shadow:0 0 8px #7fe3ff}
+.dswmc-rhint{padding:9px 14px 0;font-size:10px;line-height:1.8;color:#617e9f}
+.dswmc-rquery{margin:9px 11px 4px;padding:9px 11px;border:1px solid rgba(120,180,255,.13);border-radius:8px;background:rgba(10,19,33,.5)}
+.dswmc-rquery span{display:block;font-size:8.5px;letter-spacing:.2em;color:#4f6b8c;margin-bottom:4px}
+.dswmc-rquery p{margin:0;font-size:11px;line-height:1.7;color:#c6ddf3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.dswmc-rsec{display:flex;align-items:center;padding:9px 14px 3px;font-size:9.5px;letter-spacing:.1em;color:#6d8cae}
+.dswmc-rsec em{font-style:normal;color:#9fe3ff;margin-left:4px}
+.dswmc-rsort{margin-left:auto;font-size:8.5px;color:#4a6482;letter-spacing:.02em}
+.dswmc-rlist{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 8px 4px}
+.dswmc-rlist::-webkit-scrollbar{width:3px}
+.dswmc-rlist::-webkit-scrollbar-thumb{background:rgba(120,180,255,.18)}
+.dswmc-rrow{display:flex;gap:8px;width:100%;text-align:left;border:1px solid transparent;background:transparent;border-radius:8px;padding:8px 8px 7px;color:#8ca8c7;font:inherit;cursor:pointer;transition:background .16s,border-color .16s}
+.dswmc-rrow:hover{background:rgba(120,180,255,.06)}
+.dswmc-rrow.on{background:rgba(127,227,255,.075);border-color:rgba(127,227,255,.18)}
+.dswmc-rdot{width:6px;height:6px;border-radius:50%;box-shadow:0 0 8px currentColor;flex:0 0 auto;margin-top:4px}
+.dswmc-rmain{flex:1;min-width:0}
+.dswmc-rtop{display:flex;align-items:baseline;gap:6px}
+.dswmc-rtop b{flex:1;min-width:0;font-size:11px;font-weight:500;color:#e7f4ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dswmc-rscore{font-size:10px;color:#bfe9ff;font-variant-numeric:tabular-nums}
+.dswmc-rmeta{display:flex;align-items:center;gap:5px;margin-top:3px;font-size:9px;color:#6684a5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dswmc-rwhy{flex:0 0 auto;padding:0 4px;border-radius:3px;border:1px solid currentColor;font-size:8px;letter-spacing:.05em}
+.dswmc-rwhy.match{color:#8be8ff}
+.dswmc-rwhy.spread{color:#ffcf95}
+.dswmc-rwhy.both{color:#c7b3ff}
+.dswmc-rnote{display:-webkit-box;margin:4px 0 0;font-size:9.5px;line-height:1.65;color:#7f9dbf;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dswmc-rbar{display:block;height:2px;border-radius:2px;margin-top:6px;background:rgba(120,180,255,.1);overflow:hidden}
+.dswmc-rbar i{display:block;height:100%;border-radius:2px}
+.dswmc-rfoot{flex:0 0 auto;padding:5px 14px 8px;font-size:9px;color:#4f6c8d;display:flex;justify-content:space-between;gap:8px;letter-spacing:.02em}
+.dswmc-rhist{flex:0 0 auto;border-top:1px solid rgba(120,180,255,.08);padding:8px 8px;max-height:190px;overflow:auto}
+.dswmc-rhist h4{margin:0 5px 4px;font-size:9px;font-weight:400;letter-spacing:.16em;color:#567290;display:flex;align-items:center;gap:5px}
+.dswmc-rhist h4 em{font-style:normal;color:#3f5878;letter-spacing:.02em}
+.dswmc-rhist h4 button{margin-left:auto;border:0;background:transparent;color:#4f6b8c;font:inherit;font-size:9px;letter-spacing:.04em;cursor:pointer;padding:0 2px}
+.dswmc-rhist h4 button:hover{color:#9fe3ff}
+.dswmc-hrow{display:flex;align-items:center;gap:7px;width:100%;border:0;background:transparent;border-radius:5px;padding:4px 6px;color:#7794b4;font:inherit;font-size:9.5px;text-align:left;cursor:pointer}
+.dswmc-hrow:hover{background:rgba(120,180,255,.06);color:#cfe6fb}
+.dswmc-hrow.on{background:rgba(120,180,255,.06);color:#b4d0ec}
+.dswmc-hrow .dswmc-ht{flex:0 0 auto;font-size:8.5px;color:#557190;font-variant-numeric:tabular-nums}
+.dswmc-hrow .dswmc-hq{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dswmc-hrow .dswmc-hn{flex:0 0 auto;font-size:8.5px;color:#7fe3ff}
+.dswmc-rempty{padding:14px 10px;font-size:10px;line-height:1.8;color:#4f6b8c;text-align:center}
+
+/* ═══════════════ v11: constellations / tidy drawers ═══════════════ */
+.dswmc-index{top:98px}
+.dswmc-index.wide{width:296px}
+.dswmc-drow{display:flex;align-items:center;gap:8px}
+.dswmc-dcount{margin-left:auto;font-size:9px;letter-spacing:.03em;color:#6f8dad;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dswmc-drawerscroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 6px 8px}
+.dswmc-drawerscroll::-webkit-scrollbar{width:3px}
+.dswmc-drawerscroll::-webkit-scrollbar-thumb{background:rgba(120,180,255,.18)}
+.dswmc-drawerhint{margin:0;padding:9px 11px 0;font-size:9.5px;line-height:1.75;color:#567392;letter-spacing:.02em}
+.dswmc-drawerfoot{flex:0 0 auto;border-top:1px solid rgba(120,180,255,.08);padding:8px 12px;font-size:9px;color:#506a8a;line-height:1.7;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dswmc-crow{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid transparent;background:transparent;border-radius:8px;padding:7px 7px;color:#8ca8c7;font:inherit;cursor:pointer;transition:background .14s,border-color .14s,color .14s}
+.dswmc-crow:hover{background:rgba(120,180,255,.06);color:#dcebfb}
+.dswmc-crow.on{background:linear-gradient(90deg,rgba(127,227,255,.10),rgba(127,227,255,.015));border-color:rgba(127,227,255,.17);color:#eaf7ff}
+.dswmc-cglyph{width:24px;height:24px;flex:0 0 auto}
+.dswmc-cname{flex:1;min-width:0}
+.dswmc-cname b{display:block;font-size:11.5px;font-weight:500;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dswmc-cname small{display:block;margin-top:2px;font-size:9px;color:#5d7a9c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dswmc-crow.on .dswmc-cname small{color:#7d99b9}
+.dswmc-cnum{flex:0 0 auto;font-size:9.5px;color:#6f8dad;font-variant-numeric:tabular-nums}
+.dswmc-crow.on .dswmc-cnum{color:#9fe3ff}
+.dswmc-cfocus{flex:0 0 auto;margin:6px 10px 0;padding:10px 11px;border-radius:9px;border:1px solid rgba(120,180,255,.11);background:rgba(120,180,255,.035)}
+.dswmc-csep{margin:8px 6px 4px;padding-top:8px;border-top:1px solid rgba(120,180,255,.08);font-size:9px;letter-spacing:.18em;color:#567290}
+.dswmc-cfocus h4{margin:0 0 5px;font-size:11.5px;font-weight:500;color:#eaf7ff;display:flex;align-items:center;gap:6px;letter-spacing:.02em}
+.dswmc-cfocus h4 em{font-style:normal;font-size:9px;color:#6f8dad;margin-left:auto;font-weight:400}
+.dswmc-cfocus p{margin:0 0 7px;font-size:10px;line-height:1.8;color:#7f9bb9}
+.dswmc-ctags{display:flex;flex-wrap:wrap;gap:4px}
+.dswmc-ctags span{font-size:9px;color:#6f8dad;padding:2px 5px;border:1px solid rgba(120,180,255,.13);border-radius:4px}
+.dswmc-cbtns{display:flex;gap:6px;margin-top:8px}
+.dswmc-cbtn{border:1px solid rgba(120,180,255,.2);background:rgba(120,180,255,.05);color:#a9c8e8;font:inherit;font-size:10px;letter-spacing:.05em;padding:5px 9px;border-radius:6px;cursor:pointer;white-space:nowrap}
+.dswmc-cbtn:hover{border-color:rgba(127,227,255,.45);color:#eaf8ff;background:rgba(127,227,255,.1)}
+.dswmc-cbtn.primary{border-color:rgba(127,227,255,.4);color:#d9f5ff;background:rgba(127,227,255,.12)}
+.dswmc-cbtn.small{padding:4px 7px;font-size:9.5px}
+.dswmc-crename{display:flex;gap:5px;margin-top:8px}
+.dswmc-crename input{flex:1;min-width:0;border:1px solid rgba(127,227,255,.35);border-radius:5px;background:rgba(6,12,22,.8);color:#dcebfb;font:inherit;font-size:10.5px;padding:5px 7px;outline:none}
+.dswmc-cmembers{margin-top:10px;padding:9px 11px 7px;border-radius:9px;border:1px solid rgba(120,180,255,.08);background:rgba(5,10,20,.3)}
+.dswmc-cmhead{display:flex;align-items:center;font-size:9px;letter-spacing:.18em;color:#5d7a9c;margin-bottom:5px}
+.dswmc-cmhead em{margin-left:auto;font-style:normal;color:#6f8dad;letter-spacing:0}
+.dswmc-cmrow{display:flex;align-items:center;gap:6px;width:100%;border:0;background:transparent;padding:4px 0;color:#9db8d6;font:inherit;font-size:10.5px;text-align:left;cursor:pointer}
+.dswmc-cmrow:hover{color:#eaf8ff}
+.dswmc-cmrow i{width:4px;height:4px;border-radius:50%;flex:0 0 auto}
+.dswmc-cmrow .dswmc-cmd{flex:0 0 auto;font-size:9px;color:#56718f;font-variant-numeric:tabular-nums}
+.dswmc-cmrow .dswmc-cmt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dswmc-cmmore{margin-top:4px;font-size:9px;color:#4d6885}
+.dswmc-ttabs{display:flex;gap:3px;padding:8px 10px 0}
+.dswmc-ttab{flex:1;text-align:center;border:1px solid transparent;background:transparent;color:#6f8dad;font:inherit;font-size:10px;letter-spacing:.05em;padding:5px 2px;border-radius:6px;cursor:pointer;white-space:nowrap}
+.dswmc-ttab em{font-style:normal;margin-left:3px;opacity:.62;font-size:8.5px}
+.dswmc-ttab:hover{color:#cfeaff}
+.dswmc-ttab.on{color:#eaf8ff;background:rgba(127,227,255,.09);border-color:rgba(127,227,255,.2)}
+.dswmc-tsummary{padding:8px 12px 0;font-size:9.5px;line-height:1.75;color:#5f7c9c}
+.dswmc-tcard{border:1px solid rgba(120,180,255,.10);border-radius:9px;padding:9px 10px 8px;background:rgba(120,180,255,.03);margin-bottom:7px}
+.dswmc-tcard.merge{border-color:rgba(255,196,110,.18);background:rgba(255,196,110,.03)}
+.dswmc-tchead{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.dswmc-ttype{flex:0 0 auto;font-size:8px;letter-spacing:.1em;padding:1px 5px;border-radius:3px;border:1px solid currentColor;color:#ffcf95}
+.dswmc-ttype.link{color:#8be8ff}
+.dswmc-tsim{font-size:9px;color:#6f8dad;letter-spacing:.02em}
+.dswmc-tnum{margin-left:auto;font-size:8.5px;color:#4d6788;font-variant-numeric:tabular-nums}
+.dswmc-tline{font-size:10px;line-height:1.7;color:#9ab5d3;padding:4px 7px;border-left:2px solid rgba(120,180,255,.15);background:rgba(5,10,20,.32);border-radius:0 4px 4px 0;margin-bottom:5px}
+.dswmc-tline i{display:block;font-style:normal;font-size:8px;letter-spacing:.05em;color:#557190;margin-bottom:1px}
+.dswmc-tsugg{margin-top:5px;font-size:9.5px;line-height:1.75;color:#c6dcf2}
+.dswmc-tsugg span{display:inline-block;font-size:8px;letter-spacing:.12em;color:#ffcf95;margin-right:4px}
+.dswmc-tbtns{display:flex;gap:5px;margin-top:7px;flex-wrap:wrap}
+.dswmc-tbtn{border:1px solid rgba(120,180,255,.18);background:rgba(120,180,255,.05);color:#a9c8e8;font:inherit;font-size:9.5px;letter-spacing:.05em;padding:4px 9px;border-radius:5px;cursor:pointer;white-space:nowrap}
+.dswmc-tbtn:hover{border-color:rgba(127,227,255,.44);color:#eaf8ff}
+.dswmc-tbtn.primary{border-color:rgba(127,227,255,.4);color:#d9f5ff;background:rgba(127,227,255,.12)}
+.dswmc-tbtn.warm{border-color:rgba(255,196,110,.36);color:#ffe0b6;background:rgba(255,196,110,.07)}
+.dswmc-tbtn.ghost{border-color:transparent;background:transparent;color:#5f7b9b}
+.dswmc-tbtn:disabled{opacity:.45;cursor:default}
+.dswmc-tedit{width:100%;box-sizing:border-box;margin-top:6px;border:1px solid rgba(127,227,255,.3);border-radius:5px;background:rgba(6,12,22,.8);color:#dcebfb;font:inherit;font-size:10px;line-height:1.7;padding:6px 7px;outline:none;resize:vertical;min-height:70px}
+.dswmc-tempty{padding:16px 8px;font-size:10px;line-height:1.8;color:#4f6b8c;text-align:center}
+.dswmc-tsleeprow{display:flex;align-items:center;gap:7px;padding:6px 2px;border-bottom:1px solid rgba(120,180,255,.06)}
+.dswmc-tsleeprow .dswmc-tsname{flex:1;min-width:0;font-size:10px;color:#93aecb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.dswmc-tsleeprow .dswmc-tsmeta{flex:0 0 auto;font-size:8.5px;color:#56718f;font-variant-numeric:tabular-nums}
+.dswmc-tpolicy{margin-top:2px;padding:9px 10px;border:1px dashed rgba(120,180,255,.12);border-radius:9px;font-size:9.5px;line-height:1.8;color:#5f7c9c}
+.dswmc-tpolicy b{display:block;font-weight:500;color:#82a2c2;letter-spacing:.08em;font-size:9px;margin-bottom:3px}
+.dswmc-tfootrow{display:flex;align-items:center;gap:6px;width:100%}
+.dswmc-tfootrow .dswmc-tbtn{margin-left:auto}
+
+/* ═══════════════ v11: decay card & recall-aware layout ═══════════════ */
+.dswmc-health{position:absolute;right:16px;bottom:88px;width:252px;z-index:9;border:1px solid rgba(120,180,255,.16);border-radius:10px;background:linear-gradient(200deg,rgba(9,16,29,.9),rgba(4,8,15,.95));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:10px 12px;box-shadow:0 18px 44px rgba(1,4,10,.52);transition:bottom .3s}
+.dswmc-health .dswmc-hh{display:flex;align-items:center;gap:6px;margin-bottom:4px;font-size:10.5px;color:#eaf8ff}
+.dswmc-health .dswmc-hh .dot{width:5px;height:5px;border-radius:50%;box-shadow:0 0 8px currentColor;flex:0 0 auto}
+.dswmc-health .dswmc-hh b{flex:1;min-width:0;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dswmc-health .dswmc-hh .tag{font-size:8.5px;color:#7fe3ff;letter-spacing:.08em;flex:0 0 auto}
+.dswmc-health svg{display:block;width:100%;height:52px;overflow:visible}
+.dswmc-health .dswmc-hmeta{display:flex;justify-content:space-between;gap:6px;font-size:8.5px;color:#6f8dad;margin-top:2px;font-variant-numeric:tabular-nums}
+.dswmc-health .dswmc-hmeta .now{color:#ffcf95}
+.dswmc-health .dswmc-hact{display:flex;gap:5px;margin-top:7px}
+.dswmc-health .dswmc-hact .dswmc-tbtn{flex:1;text-align:center;padding:4px 2px;font-size:9px}
+.dswmc-stage[data-panel="on"] .dswmc-health{bottom:calc(min(40%,300px) + 36px)}
+.dswmc-stage[data-panel="grow"] .dswmc-health{bottom:calc(min(62%,470px) + 36px)}
+.dswmc-stage.has-recall .dswmc-health{right:344px}
+.dswmc-stage.has-recall .dswmc-panel{left:calc(50% - 150px);width:clamp(280px,calc(100% - 360px),600px)}
+.dswmc-stage.has-recall.has-left .dswmc-panel{left:calc(50% - 28px);width:clamp(260px,calc(100% - 650px),600px)}
+.dswmc-stage.has-recall .dswmc-toast{left:calc(50% - 170px)}
+.dswmc-stage.has-recall.has-left .dswmc-toast{left:calc(50% - 28px)}
+.dswmc-stage.has-recall .dswmc-chips{left:0;right:340px;transform:none}
+.dswmc-stage.has-recall.has-left .dswmc-chips{left:310px;right:340px;padding-left:0}
 @media (max-width:860px){
   .dswmc-head{height:46px;padding:0 12px;gap:8px}
   .dswmc-stats{display:none}
@@ -761,6 +1227,8 @@ window.__ModuleLoader__.load({
 
       /** 球坐标相机：绕目标环绕，透视投影。 */
       const cam = { yaw: -.44, pitch: .62, dist: 1150, tx: (WX0 + WX1) / 2, ty: 0, tz: 0, fov: 900 };
+      /** 相机三角函数缓存：每帧 2.7 万尘点都各算一遍 sin/cos 是最大的 CPU 热点。 */
+      const camTrig = { yaw: NaN, pitch: NaN, cy: 1, sy: 0, cp: 1, sp: 0 };
 
       /* 视野边界：贴到一颗星上读它，也能退到远处看完整片星空。
          以前 dist 被锁在 320~3200、pitch 只能 ±(-.35..1.45)，所以怎么看都像站在同一个位置。 */
@@ -780,6 +1248,14 @@ window.__ModuleLoader__.load({
       let alive = true;
       let introT = 0;
       let started = false;
+      /** 面板被切走 / 最小化时暂停渲染，别在后台白烧 CPU。 */
+      let visible = true;
+      let pageHidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
+      let visibilityObserver = null;
+      const onVisibilityChange = () => {
+        pageHidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
+        if (!pageHidden) last = 0;
+      };
 
       let specs = [];
       let linkSpecs = [];
@@ -871,12 +1347,20 @@ window.__ModuleLoader__.load({
         const x = px - cam.tx;
         const y = py - cam.ty;
         const z = pz - cam.tz;
-        const cy = Math.cos(cam.yaw);
-        const sy = Math.sin(cam.yaw);
+        if (camTrig.yaw !== cam.yaw || camTrig.pitch !== cam.pitch) {
+          camTrig.yaw = cam.yaw;
+          camTrig.pitch = cam.pitch;
+          camTrig.cy = Math.cos(cam.yaw);
+          camTrig.sy = Math.sin(cam.yaw);
+          camTrig.cp = Math.cos(cam.pitch);
+          camTrig.sp = Math.sin(cam.pitch);
+        }
+        const cy = camTrig.cy;
+        const sy = camTrig.sy;
         const x1 = x * cy - z * sy;
         const z1 = x * sy + z * cy;
-        const cp = Math.cos(cam.pitch);
-        const sp = Math.sin(cam.pitch);
+        const cp = camTrig.cp;
+        const sp = camTrig.sp;
         const y1 = y * cp - z1 * sp;
         const z2 = y * sp + z1 * cp;
         const depth = Math.max(140, z2 + cam.dist);
@@ -934,7 +1418,13 @@ window.__ModuleLoader__.load({
         selBag = new Set();
         if (!n) return;
         selBag.add(n.id);
+        // 联想线两端
         for (const L of links) {
+          if (L.a === n) selBag.add(L.b.id);
+          else if (L.b === n) selBag.add(L.a.id);
+        }
+        // 时间脉络上紧挨着的两条（同一条臂里的前后记忆）
+        for (const L of timeChain) {
           if (L.a === n) selBag.add(L.b.id);
           else if (L.b === n) selBag.add(L.a.id);
         }
@@ -1044,10 +1534,22 @@ window.__ModuleLoader__.load({
           }
           if (weakLinks.length >= 240) break;
         }
-        if (sel && !byId.has(sel.id)) sel = null;
+        // 刷新数据时节点对象会整批重建：把 sel / hover 重新指到新对象上，
+        // 否则按对象身份比较的连线/邻居集合会全部失配（选中高亮丢失、旧节点重影）。
+        sel = sel ? (byId.get(sel.id) || null) : null;
+        hover = hover ? (byId.get(hover.id) || null) : null;
+        hoverBag = new Set();
+        if (hover) {
+          hoverBag.add(hover.id);
+          for (const L of links) {
+            if (L.a === hover) hoverBag.add(L.b.id);
+            else if (L.b === hover) hoverBag.add(L.a.id);
+          }
+        }
         markSel(sel);
         buildDust();
         applyFilter();
+        if (constellation) updateConstellationEdges();
       }
 
       /**
@@ -1075,7 +1577,7 @@ window.__ModuleLoader__.load({
         // ── 第一层：一整层连续的晕 ────────────────────────────────────────
         // 从核心一直铺到 2.6R，密度按同一个幂律往下走，**没有任何截止半径**。
         // 这是"圆边"的根治法：盘和背景之间不再有分界线，因为根本没有"盘内/盘外"两批点。
-        const HALO = 16000;
+        const HALO = 7000;
         for (let i = 0; i < HALO; i++) {
           const rn = Math.pow(Math.random(), .62);
           const r = R1 * 2.6 * rn + (Math.random() - .5) * 60;
@@ -1085,9 +1587,9 @@ window.__ModuleLoader__.load({
             x: Math.cos(ang) * r,
             y: (Math.random() - .5) * (26 + 40 * (1 - rn)),
             z: Math.sin(ang) * r,
-            r: .26 + Math.random() * .5,
+            r: .3 + Math.random() * .62,
             c: cols[(Math.random() * cols.length) | 0],
-            a: .16 * fade * (.6 + .4 * Math.random()),
+            a: .52 * fade * (.6 + .4 * Math.random()),
             h: 1,
             g: 1,
             ph: Math.random() * Math.PI * 2,
@@ -1097,7 +1599,7 @@ window.__ModuleLoader__.load({
         // ── 第二层：旋臂，叠在晕上面 ──────────────────────────────────────
         // 只在 1.05R 以内出臂；外缘用长羽化（0.72→1.06）融进晕里，不留"扫帚头"。
         let guard = 0;
-        while (guard < 22000) {
+        while (guard < 11000) {
           guard++;
           const rNorm = Math.pow(Math.random(), .62);
           const r = 22 + rNorm * (R1 * 1.05 - 22) + (Math.random() - .5) * 46;
@@ -1121,9 +1623,9 @@ window.__ModuleLoader__.load({
             x: Math.cos(ang) * r,
             y: (Math.random() - .5) * (54 * (1 - rNorm * .5) + 8),
             z: Math.sin(ang) * r,
-            r: .28 + Math.random() * .8,
+            r: .32 + Math.random() * .95,
             c: cols[(Math.random() * cols.length) | 0],
-            a: (.16 + .34 * (1 - rNorm * .55)) * (.5 + .35 * Math.random()) * ridge * edge,
+            a: (.46 + .52 * (1 - rNorm * .55)) * (.6 + .4 * Math.random()) * ridge * edge,
             h: 0,
             ph: Math.random() * Math.PI * 2,
           });
@@ -1132,7 +1634,7 @@ window.__ModuleLoader__.load({
         // ── 第二点五层：缝里的尘 ────────────────────────────────────────
         // 专门填"臂与臂之间"：任意方位、亮度只有臂的 1/4，向外平滑淡出（.6→1.1），
         // 不给自己留截止半径——所以不会又画出一圈圆边。
-        const GAP = 16000;
+        const GAP = 5000;
         for (let i = 0; i < GAP; i++) {
           const rn = Math.pow(Math.random(), .62);
           const r = 22 + rn * (R1 * 1.08 - 22);
@@ -1143,9 +1645,9 @@ window.__ModuleLoader__.load({
             x: Math.cos(ang) * r,
             y: (Math.random() - .5) * (46 * (1 - rn * .5) + 8),
             z: Math.sin(ang) * r,
-            r: .26 + Math.random() * .46,
+            r: .3 + Math.random() * .56,
             c: cols[(Math.random() * cols.length) | 0],
-            a: .075 * (.6 + .4 * Math.random()),
+            a: .28 * (.6 + .4 * Math.random()),
             h: 1,
             g: 1,
             ph: Math.random() * Math.PI * 2,
@@ -1155,7 +1657,7 @@ window.__ModuleLoader__.load({
         // ── 第三层：臂的延续 ────────────────────────────────────────────
         // 每条臂从 1.0R 顺着同一旋向继续甩到 ~2.15R，越远越淡。
         // 这一层是"圆边"最后一块补丁：臂在盘缘处不再断掉，而是稀稀地化进晕里。
-        const CONT = 10000;
+        const CONT = 4000;
         for (let i = 0; i < CONT; i++) {
           let pick = Math.random();
           let armSpec = ARM_LAYOUT[0];
@@ -1175,9 +1677,9 @@ window.__ModuleLoader__.load({
             x: Math.cos(ang) * r,
             y: (Math.random() - .5) * (22 + 30 * t),
             z: Math.sin(ang) * r,
-            r: .27 + Math.random() * .5,
+            r: .3 + Math.random() * .58,
             c: cols[(Math.random() * cols.length) | 0],
-            a: .2 * fade * (.6 + .4 * Math.random()),
+            a: .54 * fade * (.6 + .4 * Math.random()),
             h: 0,
             g: 1,
             ph: Math.random() * Math.PI * 2,
@@ -1199,6 +1701,8 @@ window.__ModuleLoader__.load({
             ph: Math.random() * Math.PI * 2,
           });
         }
+        // 同色聚在一起，drawDust 每帧只需切换几次 fillStyle 而不是几万次
+        dust.sort((a, b) => (a.c < b.c ? -1 : a.c > b.c ? 1 : 0));
       }
 
       /** 中心的小亮核：半径很小、衰减很快，看起来是过曝的星团核心，不是一圈雾。 */
@@ -1220,22 +1724,56 @@ window.__ModuleLoader__.load({
         g.globalCompositeOperation = 'source-over';
       }
 
+      let dustTwinkleAt = -1e9;
+
       function drawDust() {
         if (!dust.length) return;
         const zoomK = cam.dist / cam.fov;
+        const tx = cam.tx, ty = cam.ty, tz = cam.tz;
+        if (camTrig.yaw !== cam.yaw || camTrig.pitch !== cam.pitch) {
+          camTrig.yaw = cam.yaw;
+          camTrig.pitch = cam.pitch;
+          camTrig.cy = Math.cos(cam.yaw);
+          camTrig.sy = Math.sin(cam.yaw);
+          camTrig.cp = Math.cos(cam.pitch);
+          camTrig.sp = Math.sin(cam.pitch);
+        }
+        const cy = camTrig.cy, sy = camTrig.sy, cp = camTrig.cp, sp = camTrig.sp;
+        const halfW = W / 2, halfH = H / 2, fov = cam.fov, cdist = cam.dist;
+        const twGlobal = .82 + .18 * Math.sin(time * .00055);
+        // 尘点闪烁比星慢得多：每 ~8 帧更新一次就够，省掉每帧 2.7 万次 sin
+        const refreshTw = time - dustTwinkleAt > 130;
+        if (refreshTw) dustTwinkleAt = time;
         g.globalCompositeOperation = 'lighter';
+        let lastColor = '';
         for (let i = 0; i < dust.length; i++) {
           const d = dust[i];
-          const p = project(d.x, d.y, d.z);
-          if (p.x < -12 || p.x > W + 12 || p.y < -12 || p.y > H + 12) continue;
-          // 不取整坐标：亚像素落点会让点柔和地散开，取整反而排成像素格子，密集处像"砖墙"
-          // 单点尺寸取整、坐标也取整——半像素落点会被抗锯齿糊成软边，
-          // 密集处就连成一片"毛边"。要硬像素点（他 v8.3 就定过）。
-          const sz = Math.max(1, Math.min(2, Math.round(d.r * clamp(p.s * zoomK, .5, 2.4) * 1.6)));
-          const tw = .7 + .3 * Math.sin(time * .0014 + d.ph);
-          g.globalAlpha = d.a * tw * clamp(1.55 - p.depth / 2600, .16, 1) * (d.h ? hazeK : 1) * (d.g ? gapK : 1);
-          g.fillStyle = d.c;
-          g.fillRect(Math.round(p.x - sz * .5), Math.round(p.y - sz * .5), sz, sz);
+          if (refreshTw) d.tw = .82 + .18 * Math.sin(time * .00055 + d.ph);
+          // 直接内联投影：不创建每帧 2.7 万个临时对象，也不重复算 sin/cos
+          const x = d.x - tx;
+          const y = d.y - ty;
+          const z = d.z - tz;
+          const x1 = x * cy - z * sy;
+          const z1 = x * sy + z * cy;
+          const y1 = y * cp - z1 * sp;
+          const depth = Math.max(140, y * sp + z1 * cp + cdist);
+          const s = fov / depth;
+          const sx = halfW + x1 * s;
+          const sy2 = halfH + y1 * s;
+          if (sx < -12 || sx > W + 12 || sy2 < -12 || sy2 > H + 12) continue;
+          // 单点尺寸/坐标取整：要硬像素点（他 v8.3 就定过），否则密集处会糊成软边毛边。
+          const sz = Math.max(1, Math.min(2, Math.round(d.r * clamp(s * zoomK, .5, 2.4) * 1.6)));
+          const tw = refreshTw ? d.tw : (d.tw != null ? d.tw : twGlobal);
+          const depthFade = clamp(1.55 - depth / 2600, .16, 1);
+          let alpha = d.a * tw * depthFade * dustGain;
+          if (d.h) alpha *= hazeK;
+          if (d.g) alpha *= gapK;
+          g.globalAlpha = alpha;
+          if (d.c !== lastColor) {
+            g.fillStyle = d.c;
+            lastColor = d.c;
+          }
+          g.fillRect(Math.round(sx - sz * .5), Math.round(sy2 - sz * .5), sz, sz);
         }
         g.globalAlpha = 1;
         g.globalCompositeOperation = 'source-over';
@@ -1589,6 +2127,60 @@ window.__ModuleLoader__.load({
         }
       }
 
+      /**
+       * 一条从 (x,y) 朝 ang 方向射出、越远越淡的光针。
+       * 用来替代"圆环"做高亮：星该有的语言是光和尖，不是描边。
+       */
+      function ray(x, y, ang, len, width, color, alpha) {
+        const x2 = x + Math.cos(ang) * len;
+        const y2 = y + Math.sin(ang) * len;
+        const grd = g.createLinearGradient(x, y, x2, y2);
+        grd.addColorStop(0, hexA(color, alpha));
+        grd.addColorStop(.55, hexA(color, alpha * .45));
+        grd.addColorStop(1, hexA(color, 0));
+        g.strokeStyle = grd;
+        g.lineWidth = width;
+        g.lineCap = 'round';
+        g.beginPath();
+        g.moveTo(x, y);
+        g.lineTo(x2, y2);
+        g.stroke();
+      }
+
+      /**
+       * 星光闪烁。之前的毛病是：抖动频率放在 0.35~0.7Hz（每 1.4~2.9s 起伏一次），
+       * 于是"每一颗星都在持续抖"——那才是看着快的原因，不是爆闪。
+       * 现在：
+       * ① 抖动换成 0.03~0.06Hz 的极慢起伏（20~35 秒一个周期），只让画面"活着"，不闪；
+       * ② 爆闪仍然偶发（分钟一次量级），包络用 sin² 平滑进出，不再像开关一样啪一下；
+       * ③ 越重的星振幅略大；冷星几乎完全静止。
+       */
+      function twinkleOf(n, t) {
+        const cold = !!n.cold;
+        const amp = cold ? .015 + n.w * .015 : .03 + n.w * .06;
+        const f1 = .00018 + (Math.abs(n.ph) % .00011); // 周期 ≈ 23~35s
+        const f2 = .00029 + (Math.abs(n.ph * .7) % .00013); // 周期 ≈ 15~28s
+        const jitter = (Math.sin(t * f1 + n.ph) * .62 + Math.sin(t * f2 + n.ph * 2.7) * .38) * amp;
+        // 时隙 2.4~4.2s：同一颗星要等好几秒才有一次"抽签"
+        const slotMs = 2400 + (Math.abs(n.ph) * 260) % 1800;
+        const slot = Math.floor(t / slotMs + Math.abs(n.ph) * 10);
+        if (n.twSlot !== slot) {
+          n.twSlot = slot;
+          n.twRoll = hashUnit(n.id + '|' + slot, 7);
+        }
+        const roll = n.twRoll == null ? hashUnit(n.id + '|' + slot, 7) : n.twRoll;
+        // 更苛刻的触发：重星约 25~40 秒闪一次，轻星更少；冷星基本不闪
+        const threshold = cold ? .9985 : .978 - n.w * .012;
+        let spark = 0;
+        if (roll > threshold) {
+          const frac = (t / slotMs) % 1;
+          // sin² 平滑窗口：慢慢亮、慢慢收，不会"啪"地跳一下
+          const w = Math.sin(Math.PI * Math.min(1, Math.max(0, (frac - .12) / .76)));
+          spark = w * w * .9;
+        }
+        return { k: 1 + jitter + spark * .2, spark, amp };
+      }
+
       function spike(x, y, r, kind, a) {
         const gr = r * 6.2;
         g.drawImage(SPR[kind], x - gr, y - gr, gr * 2, gr * 2);
@@ -1646,30 +2238,53 @@ window.__ModuleLoader__.load({
           const live = n.t <= cursor;
           const isSel = n === sel;
           const isHov = n === hover;
+          // 与选中星直接相连的星：一起亮起来，这样"它跟谁有关"一眼看到
+          const isNear = !!(sel && n !== sel && selBag.has(n.id));
+          const isFocus = focusGlow.has(n.id);
+          const isClusterStar = !!(constellation && constellation.idSet && constellation.idSet.has(n.id));
           const onPath = pathIds.has(n.id);
           const dimmed = filterQ.trim() !== '' && !n.match;
           // 刚被想起的星：hot 从 1 衰减到 0，画两圈扩散的光环
           const hot = n.hitAt ? Math.max(0, 1 - (time - n.hitAt) / 2600) : 0;
-          const ghosted = !!emphasis && !emphasis.has(n.id) && !isSel && !isHov;
+          const ghosted = !!emphasis && !emphasis.has(n.id) && !isSel && !isHov && !isNear;
 
-          const breathe = 1 + Math.sin(time * .0011 + n.ph) * .05;
+          // 星星自己的闪烁（抖动 + 偶发爆闪），见 twinkleOf
+          const tw = twinkleOf(n, time);
           const scale = clamp(p.s * (cam.dist / cam.fov), .45, 2.6);
-          // 悬停的那颗放大一点，靠"亮起来"抢注意力，而不是把别人按黑
-          const hovK = isHov ? 1.35 : isSel ? 1.15 : 1;
-          const r = Math.max(1.2, (1.6 + n.w * 2.6) * (live ? 1 : .55) * breathe * scale * hovK) * (n.cold ? .84 : 1);
+          // 悬停的那颗放大一点，靠"亮起来"抢注意力，而不是把别人按黑；邻居也放大一档
+          const hovK = isHov ? 1.35 : isSel ? 1.15 : isNear ? 1.22 : 1;
+          const r = Math.max(1.2, (1.6 + n.w * 2.6) * (live ? 1 : .55) * tw.k * scale * hovK) * (n.cold && !isNear ? .84 : 1);
           const fog = clamp(1.85 - p.depth / 1700, .3, 1);
 
           let a = (live ? .16 + n.w * .2 : .06) * fog;
           if (isHov || isSel) a = 1;
-          if (n.cold) a *= .58;
+          if (n.cold) a *= isNear ? .9 : .58;
           if (dimmed) a *= .16;
           if (ghosted) a *= .1;
           if (sel && !selBag.has(n.id) && !isHov) a *= .4;
           if (hover && !hoverBag.has(n.id) && !isSel) a *= .5;
+          // 邻居整体提亮：不是把别人压黑，而是把"有关的那几颗"点亮
+          if (isNear) a = Math.min(1, a * 2.4);
+          if (isFocus) a = Math.min(1, a * 2.05 + .22);
+          if (isClusterStar) a = Math.min(1, a * 1.75 + .18);
+          // 爆闪时亮度跟着抬；正在被读的星（选中/邻居）只留一点，别在眼前乱跳
+          a *= 1 + tw.spark * (isSel || isNear || isHov ? .1 : .5);
 
           g.globalCompositeOperation = 'lighter';
           g.globalAlpha = a * .34;
           spike(p.x, p.y, r, n.kind, a);
+
+          /* 爆闪的那一下：重的星会短暂长出短星芒（真星亮起来时光刺才出来） */
+          if (!dimmed && !isSel && !isHov && tw.spark > .45 && n.w >= .55) {
+            g.globalCompositeOperation = 'lighter';
+            const kk = KIND[n.kind];
+            const sLen = r * (3.2 + n.w * 3.4) * (0.6 + tw.spark);
+            for (let i = 0; i < 4; i++) {
+              ray(p.x, p.y, i * Math.PI * .5, sLen, Math.max(.7, r * .16), kk.c, tw.spark * .5);
+            }
+            g.globalCompositeOperation = 'source-over';
+            g.globalAlpha = a;
+          }
 
           /* 重星带十字星芒：几颗亮星把整片星空的骨架撑起来，不再是一堆等大的小点。 */
           if (live && (isHov || isSel) && !dimmed) {
@@ -1697,81 +2312,113 @@ window.__ModuleLoader__.load({
           }
 
           g.globalAlpha = a;
-          g.fillStyle = live ? (n.cold ? 'rgba(150,174,208,.72)' : '#ffffff') : 'rgba(140,170,210,.55)';
+          g.fillStyle = live ? ((n.cold && !isNear) ? 'rgba(150,174,208,.72)' : '#ffffff') : 'rgba(140,170,210,.55)';
           g.beginPath();
           g.arc(p.x, p.y, Math.max(.6, r * .5), 0, 6.2832);
           g.fill();
 
-          /* 刚被想起：两圈往外扩散的光环，越散越淡——"被想起"这件事在图上留了痕。 */
+          /* 刚被想起：四条向外扩散的光针（不再用一圈圈圆环），越散越淡。 */
           if (hot > 0) {
             const kk = KIND[n.kind];
             g.globalCompositeOperation = 'lighter';
-            g.globalAlpha = hot * .8;
-            g.strokeStyle = hexA(kk.c, .9);
-            g.lineWidth = 1.2;
-            g.beginPath();
-            g.arc(p.x, p.y, r * 2.2 + (1 - hot) * 18, 0, 6.2832);
-            g.stroke();
-            g.globalAlpha = hot * .32;
-            g.beginPath();
-            g.arc(p.x, p.y, r * 3.4 + (1 - hot) * 30, 0, 6.2832);
-            g.stroke();
+            for (let i = 0; i < 4; i++) {
+              const ang0 = Math.PI * .25 + i * Math.PI * .5;
+              ray(p.x, p.y, ang0, r * 4 + (1 - hot) * 26, 1.1, kk.c, hot * .7);
+            }
             g.globalCompositeOperation = 'source-over';
-            g.globalAlpha = 1;
           }
 
 
           g.globalCompositeOperation = 'source-over';
           g.globalAlpha = 1;
 
+          /* 刻痕（scar）：不用圆环——四道 45° 常驻暗针，缓慢伸缩，
+             读作"留下来的那道痕"，而不是"被框住的一颗星"。 */
           if (n.kind === 'scar' && live) {
-            const pr = r * (2 + Math.sin(time * .0022 + n.ph) * .25);
-            g.strokeStyle = 'rgba(255,107,129,' + (.2 + .12 * Math.sin(time * .0022 + n.ph)) * fog + ')';
-            g.lineWidth = 1;
-            g.beginPath();
-            g.arc(p.x, p.y, pr, 0, 6.2832);
-            g.stroke();
+            const pulse = .86 + .14 * Math.sin(time * .0008 + n.ph);
+            const sLen = r * (3.2 + n.w * 1.6) * pulse;
+            g.globalCompositeOperation = 'lighter';
+            for (let i = 0; i < 4; i++) {
+              ray(p.x, p.y, Math.PI * .25 + i * Math.PI * .5, sLen, .85, '#ff6b81', .34 * fog * pulse);
+            }
+            g.globalCompositeOperation = 'source-over';
+            g.globalAlpha = 1;
           }
 
+          /* 时间脉络上的前一颗/后一颗：两条斜向短光针，不画圆环 */
           if (onPath && !isSel) {
-            g.strokeStyle = 'rgba(255,198,110,.5)';
-            g.lineWidth = 1;
-            g.beginPath();
-            g.arc(p.x, p.y, r * 1.9, 0, 6.2832);
-            g.stroke();
+            g.globalCompositeOperation = 'lighter';
+            ray(p.x, p.y, Math.PI * .25, r * 3.6, .9, '#ffd08a', .5);
+            ray(p.x, p.y, Math.PI * 1.25, r * 3.6, .9, '#ffd08a', .5);
+            g.globalCompositeOperation = 'source-over';
           }
 
+          /* 与选中星相连的邻居：朝"选中星"方向射出一束光针，光往选中的那颗汇聚 */
+          if (isNear && !dimmed && !ghosted) {
+            const sp = project(sel.x, sel.y, sel.z);
+            const toSel = Math.atan2(sp.y - p.y, sp.x - p.x);
+            g.globalCompositeOperation = 'lighter';
+            ray(p.x, p.y, toSel, r * 9, 1.1, k.c, .62);
+            ray(p.x, p.y, toSel + Math.PI, r * 2.4, .8, k.c, .3);
+            ray(p.x, p.y, toSel + Math.PI * .5, r * 2.2, .7, k.c, .22);
+            ray(p.x, p.y, toSel - Math.PI * .5, r * 2.2, .7, k.c, .22);
+            g.globalCompositeOperation = 'source-over';
+          }
+
+          /* 回想 / 整理里被点亮的星：四向光针，比选中弱一档、比普通星强一档 */
+          if (isFocus && !isSel && !isHov && !dimmed && !ghosted) {
+            g.globalCompositeOperation = 'lighter';
+            ray(p.x, p.y, 0, r * 7.2, Math.max(.8, r * .16), k.c, .42 * a);
+            ray(p.x, p.y, Math.PI, r * 7.2, Math.max(.8, r * .16), k.c, .28 * a);
+            ray(p.x, p.y, Math.PI * .5, r * 5.6, Math.max(.8, r * .15), k.c, .3 * a);
+            ray(p.x, p.y, -Math.PI * .5, r * 5.6, Math.max(.8, r * .15), k.c, .3 * a);
+            g.globalCompositeOperation = 'source-over';
+          }
+
+          /* 选中星：没有圆环——一层无边界柔光 + 加长的十字星芒 + 两条 45° 短针 */
           if (isSel) {
-            g.strokeStyle = hexA(k.c, .85);
-            g.lineWidth = 1.2;
+            const glowR = r * (9 + Math.sin(time * .0011) * .7);
+            const gd = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, glowR);
+            gd.addColorStop(0, hexA(k.c, .30));
+            gd.addColorStop(.25, hexA(k.c, .12));
+            gd.addColorStop(.6, hexA(k.c, .03));
+            gd.addColorStop(1, hexA(k.c, 0));
+            g.globalCompositeOperation = 'lighter';
+            g.fillStyle = gd;
             g.beginPath();
-            g.arc(p.x, p.y, r * 2.3 + Math.sin(time * .0035) * 2, 0, 6.2832);
-            g.stroke();
-            g.strokeStyle = hexA(k.c, .16);
-            g.beginPath();
-            g.arc(p.x, p.y, r * 3.5, 0, 6.2832);
-            g.stroke();
+            g.arc(p.x, p.y, glowR, 0, 6.2832);
+            g.fill();
+            const arm = r * (11 + n.w * 7);
+            ray(p.x, p.y, 0, arm, Math.max(1, r * .22), '#ffffff', .75);
+            ray(p.x, p.y, Math.PI, arm, Math.max(1, r * .22), k.c, .6);
+            ray(p.x, p.y, Math.PI * .5, arm * .86, Math.max(1, r * .2), '#ffffff', .55);
+            ray(p.x, p.y, Math.PI * 1.5, arm * .86, Math.max(1, r * .2), k.c, .45);
+            ray(p.x, p.y, Math.PI * .25, r * 3.4, .9, k.c, .5);
+            ray(p.x, p.y, Math.PI * 1.25, r * 3.4, .9, k.c, .5);
+            g.globalCompositeOperation = 'source-over';
           }
 
+          /* 搜索命中：两对短光针（横向 + 纵向），同样是"光"而不是圆环 */
           if (!dimmed && filterQ.trim() !== '' && n.match) {
-            g.strokeStyle = 'rgba(255,214,150,.55)';
-            g.lineWidth = 1;
-            g.beginPath();
-            g.arc(p.x, p.y, r * 2.8, 0, 6.2832);
-            g.stroke();
+            g.globalCompositeOperation = 'lighter';
+            for (let i = 0; i < 4; i++) {
+              ray(p.x, p.y, i * Math.PI * .5, r * 4.2, .9, '#ffd696', .5);
+            }
+            g.globalCompositeOperation = 'source-over';
           }
 
           const zoomed = cam.dist < 900;
           const showLabel = live && !dimmed && (
-            isSel || isHov || (zoomed && n.w >= .8 && !n.cold) || (filterQ.trim() !== '' && n.match)
+            isSel || isHov || isNear || (isFocus && n.w >= .78) || (zoomed && n.w >= .8 && !n.cold) || (filterQ.trim() !== '' && n.match)
           );
           if (showLabel) {
-            const fs = Math.max(8, (isHov || isSel ? 11.5 : 9) * clamp(scale, .8, 1.3));
-            g.font = (isHov || isSel ? '500 ' : '400 ') + fs + 'px "PingFang SC","Microsoft YaHei",sans-serif';
+            const fs = Math.max(8, (isHov || isSel ? 11.5 : (isNear || isFocus) ? 10.5 : 9) * clamp(scale, .8, 1.3));
+            g.font = (isHov || isSel || isNear || isFocus ? '500 ' : '400 ') + fs + 'px "PingFang SC","Microsoft YaHei",sans-serif';
             g.textAlign = 'center';
             g.textBaseline = 'top';
             g.fillStyle = isSel ? '#ffffff'
               : isHov ? hexA(k.c, .95)
+              : (isNear || isFocus) ? hexA(k.c, .88)
               : 'rgba(150,180,215,' + (.55 * fog) + ')';
             g.fillText(n.title, p.x, p.y + r * 2.2 + 7);
           }
@@ -1814,11 +2461,12 @@ window.__ModuleLoader__.load({
             continue;
           }
           const sp = project(r.x, r.y, r.z);
-          g.strokeStyle = hexA(r.color, (1 - age) * .4);
-          g.lineWidth = 1.1;
-          g.beginPath();
-          g.arc(sp.x, sp.y, (5 + age * 70) * sp.s, 0, 6.2832);
-          g.stroke();
+          // 涟漪也改成四条扩散光针（不再画圆）
+          const len = (10 + age * 70) * sp.s;
+          const al = (1 - age) * .5;
+          for (let k2 = 0; k2 < 4; k2++) {
+            ray(sp.x, sp.y, k2 * Math.PI * .5, len, 1.2, r.color, al);
+          }
         }
         g.globalCompositeOperation = 'source-over';
       }
@@ -1858,11 +2506,10 @@ window.__ModuleLoader__.load({
         g.setLineDash([]);
         if (linking.target) {
           const pt = project(linking.target.x, linking.target.y, linking.target.z);
-          g.strokeStyle = 'rgba(255,214,150,.9)';
-          g.lineWidth = 1.4;
-          g.beginPath();
-          g.arc(pt.x, pt.y, 15, 0, 6.2832);
-          g.stroke();
+          // 连线的目标提示：十字准星（四道短针），不是圆圈
+          for (let k2 = 0; k2 < 4; k2++) {
+            ray(pt.x, pt.y, k2 * Math.PI * .5, 16, 1.4, '#ffd696', .85);
+          }
         }
       }
 
@@ -1947,6 +2594,7 @@ window.__ModuleLoader__.load({
         drawTimeChain();
         drawWeakLinks();
         drawLinks();
+        drawOverlays();
         drawNodes();
         drawSparks();
         drawRipples();
@@ -1983,6 +2631,11 @@ window.__ModuleLoader__.load({
 
       function frame(ts) {
         if (!alive) return;
+        if (!visible || pageHidden) {
+          last = ts;
+          raf = requestAnimationFrame(frame);
+          return;
+        }
         const dt = Math.min(60, ts - last || 16);
         last = ts;
         time += dt;
@@ -2317,6 +2970,7 @@ window.__ModuleLoader__.load({
           /* 单击空白 = 取消选中：卡片收起、星回归常态、连线和时间链隐去。
              相机不动、镜头不跳，点完可以直接点下一颗星。
              （空白双击不再新建记忆，见 onDblClick。） */
+          if (hooks.blank) hooks.blank();
           api.close();
         }
 
@@ -2472,6 +3126,216 @@ window.__ModuleLoader__.load({
       let glowK = 1;
       /* 臂间填充倍数：只作用于"缝里的尘/晕/延续"那几层（面板上「臂间 淡/中/浓」）。 */
       let gapK = 1;
+      /* 尘点整体增益：只影响"尘"的亮度，不动星、不动结构（面板「尘点 柔/中/实」）。 */
+      let dustGain = 1;
+
+      /* ---------- 新叠加层：星座链 / 回想弧 / 整理建议弧 ---------- */
+
+      let focusGlow = new Set();
+      let constellation = null;
+      let recall = null;
+      let recallAt = -1e9;
+      let lastRecallKey = '';
+      let tidyArcs = [];
+
+      function updateConstellationEdges() {
+        if (!constellation) return;
+        const ids = constellation.ids.filter((id) => byId.has(id));
+        constellation.ids = ids;
+        constellation.idSet = new Set(ids);
+        if (ids.length < 2) {
+          constellation.edges = [];
+          return;
+        }
+        const inTree = new Set([ids[0]]);
+        const edges = [];
+        while (inTree.size < ids.length) {
+          let best = null;
+          let bd = Infinity;
+          for (const id of inTree) {
+            const a = byId.get(id);
+            for (const oid of ids) {
+              if (inTree.has(oid)) continue;
+              const b = byId.get(oid);
+              const dx = a.x - b.x;
+              const dy = a.y - b.y;
+              const dz = a.z - b.z;
+              const d2 = dx * dx + dy * dy + dz * dz;
+              if (d2 < bd) {
+                bd = d2;
+                best = [id, oid];
+              }
+            }
+          }
+          if (!best) break;
+          inTree.add(best[1]);
+          edges.push(best);
+        }
+        constellation.edges = edges;
+      }
+
+      function overlayCurve(pa, pb, bend) {
+        const dx = pb.x - pa.x;
+        const dy = pb.y - pa.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const k = bend == null ? 0.14 : bend;
+        return {
+          ax: pa.x, ay: pa.y,
+          cx: (pa.x + pb.x) / 2 - (dy / len) * len * k,
+          cy: (pa.y + pb.y) / 2 + (dx / len) * len * k,
+          bx: pb.x, by: pb.y,
+        };
+      }
+
+      function overlayPoint(q, t) {
+        const u = 1 - t;
+        return {
+          x: u * u * q.ax + 2 * u * t * q.cx + t * t * q.bx,
+          y: u * u * q.ay + 2 * u * t * q.cy + t * t * q.by,
+        };
+      }
+
+      function overlayPath(q) {
+        g.beginPath();
+        g.moveTo(q.ax, q.ay);
+        g.quadraticCurveTo(q.cx, q.cy, q.bx, q.by);
+      }
+
+      /** 星座/回想/整理光点的柔光贴图缓存：避免每帧每条弧线都新建径向渐变。 */
+      const GLOW_SPR = new Map();
+      for (const k in KIND) GLOW_SPR.set(KIND[k].c.toLowerCase(), SPR[k]);
+      function glowSprite(color) {
+        const key = String(color || '#7fe3ff').toLowerCase();
+        let spr = GLOW_SPR.get(key);
+        if (!spr) {
+          spr = makeSprite(key);
+          GLOW_SPR.set(key, spr);
+        }
+        return spr;
+      }
+
+      function overlayDot(x, y, r, color, alpha) {
+        const spr = glowSprite(color);
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        g.globalAlpha = Math.min(1, alpha * 1.1);
+        g.drawImage(spr, x - r, y - r, r * 2, r * 2);
+        g.restore();
+      }
+
+      function drawOverlayArc(q, color, alpha, width, dash, phase) {
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        g.lineCap = 'round';
+        g.setLineDash(dash || []);
+        g.strokeStyle = hexA(color, alpha * 0.24);
+        g.lineWidth = Math.max(2, width * 3.4);
+        overlayPath(q);
+        g.stroke();
+        g.strokeStyle = hexA(color, Math.min(0.92, alpha));
+        g.lineWidth = width;
+        overlayPath(q);
+        g.stroke();
+        g.restore();
+        if (!dash) {
+          const t = (((time * 0.00009 + (phase || 0)) % 1) + 1) % 1;
+          const pt = overlayPoint(q, t);
+          overlayDot(pt.x, pt.y, 7, color, 0.5);
+        }
+      }
+
+      function overlayPill(x, y, text, color, alpha) {
+        if (!text) return;
+        g.save();
+        g.globalCompositeOperation = 'source-over';
+        g.font = '10px "PingFang SC","Microsoft YaHei",sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        const w = g.measureText(String(text)).width + 12;
+        const h = 17;
+        const rx = x - w / 2;
+        const ry = y - h / 2;
+        g.beginPath();
+        if (g.roundRect) g.roundRect(rx, ry, w, h, 4);
+        else g.rect(rx, ry, w, h);
+        g.fillStyle = 'rgba(5,10,19,' + (0.72 * alpha) + ')';
+        g.fill();
+        g.strokeStyle = hexA(color, 0.36 * alpha);
+        g.lineWidth = 1;
+        g.stroke();
+        g.fillStyle = hexA(color, Math.min(1, 0.92 * alpha));
+        g.fillText(String(text), x, y + 0.5);
+        g.restore();
+      }
+
+      function drawOverlays() {
+        if (!constellation && !recall && (!tidyArcs || !tidyArcs.length)) return;
+        if (constellation && constellation.edges && constellation.edges.length) {
+          const color = constellation.color || '#7fe3ff';
+          for (let i = 0; i < constellation.edges.length; i++) {
+            const e = constellation.edges[i];
+            const a = byId.get(e[0]);
+            const b = byId.get(e[1]);
+            if (!a || !b || a.hidden || b.hidden) continue;
+            const q = overlayCurve(project(a.x, a.y, a.z), project(b.x, b.y, b.z), 0.12);
+            drawOverlayArc(q, color, 0.5, 1.2, null, i * 0.23);
+          }
+          if (constellation.label) {
+            let lx = 0, ly = 0, ln = 0, lyMin = Infinity;
+            for (const id of constellation.ids) {
+              const n = byId.get(id);
+              if (!n || n.hidden) continue;
+              const p = project(n.x, n.y, n.z);
+              lx += p.x; ly += p.y; ln += 1;
+              if (p.y < lyMin) lyMin = p.y;
+            }
+            if (ln) overlayPill(lx / ln, (ly / ln > lyMin + 30 ? lyMin - 18 : ly / ln - 24), constellation.label, color, 0.92);
+          }
+        }
+        if (recall && recall.entries && recall.entries.length) {
+          const hub = byId.get(recall.hubId);
+          if (hub) {
+            const maxScore = recall.maxScore || 1;
+            const sinceStart = time - recallAt;
+            const boost = sinceStart < 2600 ? 1 + (1 - clamp(sinceStart / 2600, 0, 1)) * 0.65 : 1;
+            for (let i = 0; i < recall.entries.length; i++) {
+              const entry = recall.entries[i];
+              if (entry.id === recall.hubId) continue;
+              const n = byId.get(entry.id);
+              if (!n) continue;
+              const norm = clamp(entry.score / maxScore, 0.05, 1);
+              const sign = i % 2 ? 1 : -1;
+              const q = overlayCurve(
+                project(hub.x, hub.y, hub.z),
+                project(n.x, n.y, n.z),
+                0.12 + sign * 0.05
+              );
+              const color = (KIND[n.kind] || KIND.fact).c;
+              drawOverlayArc(q, color, Math.min(1, (0.36 + 0.42 * norm) * boost), 1.0 + norm * 0.7, null, i * 0.29);
+              const glowPt = overlayPoint(q, 0.64);
+              overlayDot(glowPt.x, glowPt.y, 8 + norm * 4, color, Math.min(1, 0.55 * boost));
+              if (entry.short) {
+                const mp = overlayPoint(q, 0.5);
+                overlayPill(mp.x, mp.y - 10, entry.short, color, 0.95);
+              }
+            }
+          }
+        }
+        if (tidyArcs && tidyArcs.length) {
+          for (let i = 0; i < tidyArcs.length; i++) {
+            const arc = tidyArcs[i];
+            const a = byId.get(arc.a);
+            const b = byId.get(arc.b);
+            if (!a || !b) continue;
+            const q = overlayCurve(project(a.x, a.y, a.z), project(b.x, b.y, b.z), arc.bend == null ? 0.14 : arc.bend);
+            drawOverlayArc(q, arc.color || '#ffcf95', arc.alpha || 0.5, arc.width || 1.1, arc.dash || [4, 4], i * 0.3);
+            if (arc.label) {
+              const mp = overlayPoint(q, arc.t == null ? 0.5 : arc.t);
+              overlayPill(mp.x, mp.y - 10, arc.label, arc.color || '#ffcf95', 0.95);
+            }
+          }
+        }
+      }
 
       const api = {
         setData(next, opts) {
@@ -2523,6 +3387,52 @@ window.__ModuleLoader__.load({
         setEmphasis(ids) {
           emphasis = ids ? new Set(ids) : null;
         },
+        /** 点亮一组星（回想命中的、整理建议两端等）——多一层柔光与十字星芒。 */
+        setFocusGlow(ids) {
+          focusGlow = new Set(ids || []);
+        },
+        /** 星座链：成员之间按最小生成树画弧线，光珠沿弧慢走。 */
+        setConstellation(ids, color, label) {
+          if (!ids || !ids.length) {
+            constellation = null;
+            return;
+          }
+          constellation = { ids: ids.slice(), idSet: new Set(ids), label: String(label || ''), color: color || '#7fe3ff', edges: [] };
+          updateConstellationEdges();
+        },
+        /** 回想叠加：从主星到被点亮星的弧线 + 得分小标签。 */
+        setRecall(spec) {
+          if (!spec) {
+            recall = null;
+            lastRecallKey = '';
+            return;
+          }
+          const entries = (spec.entries || [])
+            .filter((e) => e && byId.has(e.id))
+            .map((e) => ({ id: e.id, score: Number(e.score) || 0, why: e.why || 'match', short: e.short || '' }));
+          if (!entries.length) {
+            recall = null;
+            lastRecallKey = '';
+            return;
+          }
+          const hubId = spec.hubId && byId.has(spec.hubId) ? spec.hubId : entries[0].id;
+          const maxScore = Math.max.apply(null, entries.map((e) => e.score)) || 1;
+          recall = { key: spec.key || '', hubId: hubId, entries: entries, maxScore: maxScore };
+          if (recall.key && recall.key !== lastRecallKey) {
+            lastRecallKey = recall.key;
+            recallAt = time;
+            for (const e of entries) {
+              const n = byId.get(e.id);
+              if (!n) continue;
+              n.hitAt = time;
+              flashes.push({ x: n.x, y: n.y, z: n.z, t0: time, kind: n.kind, color: KIND[n.kind].c });
+            }
+          }
+        },
+        /** 整理建议弧：虚线 + 小标签，只画不写。 */
+        setTidyArcs(list) {
+          tidyArcs = Array.isArray(list) ? list.slice() : [];
+        },
         /** 盘面浓度：同时缩放盘面辉光与薄雾（0.5 很淡 ~ 2 很浓）。 */
         setDensity(v) {
           const k = clamp(Number(v) || 1.35, 0, 2.5);
@@ -2532,6 +3442,10 @@ window.__ModuleLoader__.load({
         /** 臂间填充：只缩放"缝里的尘/晕/延续"，不动旋臂本身。 */
         setGapFill(v) {
           gapK = clamp(Number(v) || 1, 0, 3);
+        },
+        /** 尘点整体增益：确定"实"还是"柔"（0.5~1.6）。 */
+        setDustGain(v) {
+          dustGain = clamp(Number(v) || 1, 0, 2);
         },
         setPath(ids) {
           pathIds = new Set(ids || []);
@@ -2559,6 +3473,20 @@ window.__ModuleLoader__.load({
         focus(id) {
           const n = byId.get(id);
           if (n) zoomTo(n);
+        },
+        focusMany(ids) {
+          const list = (ids || []).map((id) => byId.get(id)).filter(Boolean);
+          if (!list.length) return;
+          let cx = 0, cy = 0, cz = 0;
+          for (const n of list) { cx += n.x; cy += n.y; cz += n.z; }
+          cx /= list.length; cy /= list.length; cz /= list.length;
+          let radius = 60;
+          for (const n of list) radius = Math.max(radius, Math.hypot(n.x - cx, n.y - cy, n.z - cz));
+          const d = clamp((radius * 1.9 * cam.fov) / Math.max(220, Math.min(W, H) * 0.62), DIST_MIN, DIST_MAX);
+          flickVX = 0;
+          flickVY = 0;
+          lastInput = time;
+          camGoal = { tx: cx, ty: cy, tz: cz, dist: d, yaw: cam.yaw, pitch: cam.pitch };
         },
         resetView() {
           homeView();
@@ -2607,6 +3535,11 @@ window.__ModuleLoader__.load({
         dispose() {
           alive = false;
           cancelAnimationFrame(raf);
+          if (visibilityObserver) {
+            visibilityObserver.disconnect();
+            visibilityObserver = null;
+          }
+          document.removeEventListener('visibilitychange', onVisibilityChange);
           ro.disconnect();
           canvas.removeEventListener('pointerdown', onDown);
           canvas.removeEventListener('pointermove', onMove);
@@ -2624,6 +3557,16 @@ window.__ModuleLoader__.load({
 
       const ro = new ResizeObserver(() => resize());
       ro.observe(stage);
+
+      if (typeof IntersectionObserver === 'function') {
+        visibilityObserver = new IntersectionObserver((entries) => {
+          for (const entry of entries) {
+            if (entry.target === stage) visible = entry.isIntersecting && entry.intersectionRatio > 0.01;
+          }
+        }, { threshold: [0, 0.02] });
+        visibilityObserver.observe(stage);
+      }
+      document.addEventListener('visibilitychange', onVisibilityChange);
 
       canvas.addEventListener('pointerdown', onDown);
       canvas.addEventListener('pointermove', onMove);
@@ -2707,13 +3650,36 @@ window.__ModuleLoader__.load({
         const [draft, setDraft] = React.useState(null);
         const [editing, setEditing] = React.useState(false);
         const [help, setHelp] = React.useState(false);
-        const [indexOn, setIndexOn] = React.useState(() => {
+        const [leftDrawer, setLeftDrawer] = React.useState(() => {
           try {
-            return window.localStorage.getItem(INDEX_KEY) !== 'off';
+            const saved = window.localStorage.getItem(LEFT_KEY);
+            if (saved === 'index' || saved === 'clusters' || saved === 'tidy' || saved === 'off') {
+              return saved === 'off' ? null : saved;
+            }
+            return window.localStorage.getItem(INDEX_KEY) !== 'off' ? 'index' : null;
           } catch (err) {
-            return true;
+            return 'index';
           }
         });
+        const indexOn = leftDrawer === 'index';
+        const [recallOn, setRecallOn] = React.useState(() => {
+          try {
+            return window.localStorage.getItem(RECALL_KEY) === 'on';
+          } catch (err) {
+            return false;
+          }
+        });
+        const [lookOpen, setLookOpen] = React.useState(false);
+        const [clusters, setClusters] = React.useState([]);
+        const [clusterId, setClusterId] = React.useState(undefined);
+        const [clusterRename, setClusterRename] = React.useState(null);
+        const [filterMode, setFilterMode] = React.useState(null);
+        const [recalls, setRecalls] = React.useState([]);
+        const [recallPickId, setRecallPickId] = React.useState(null);
+        const [tidy, setTidy] = React.useState(null);
+        const [tidyTab, setTidyTab] = React.useState('merge');
+        const [tidySkip, setTidySkip] = React.useState(() => new Set());
+        const [tidyEdit, setTidyEdit] = React.useState(null);
         const [intro, setIntro] = React.useState(!introSeen);
         const [toast, setToast] = React.useState(null);
 
@@ -2727,9 +3693,14 @@ window.__ModuleLoader__.load({
         const mounted = React.useRef(false);
         const appliedRef = React.useRef(null);
         const connRef = React.useRef('loading');
+        const recallSeqRef = React.useRef(0);
+        const clusterIdRef = React.useRef(undefined);
+        const filterModeRef = React.useRef(null);
 
         dataRef.current = data;
         connRef.current = conn.state;
+        clusterIdRef.current = clusterId;
+        filterModeRef.current = filterMode;
 
         const notify = React.useCallback((msg) => {
           setToast({ msg: msg, id: Date.now() });
@@ -2757,6 +3728,7 @@ window.__ModuleLoader__.load({
             appliedRef.current = next;
             if (apiRef.current) apiRef.current.setData(next, { keepPositions: true });
             setConn({ state: 'ok', error: '', stats: payload.stats || null });
+            setClusters(Array.isArray(payload.clusters) ? payload.clusters : []);
             return next;
           } catch (err) {
             setConn({ state: 'down', error: String(err && err.message ? err.message : err), stats: null });
@@ -2777,6 +3749,106 @@ window.__ModuleLoader__.load({
           },
           [notify, refresh]
         );
+
+        const refreshTidy = React.useCallback(async () => {
+          try {
+            const payload = await apiTidy();
+            if (payload && payload.ok) {
+              setTidy(payload);
+              return payload;
+            }
+          } catch (err) {
+            /* tidy 只是建议；宿主暂时连不上时保留上一次结果 */
+          }
+          return null;
+        }, []);
+
+        React.useEffect(() => {
+          if (leftDrawer === 'tidy') refreshTidy();
+        }, [leftDrawer, data, refreshTidy]);
+
+        React.useEffect(() => {
+          if (!clusters.length) {
+            if (clusterId && clusterId !== undefined) setClusterId(null);
+            return;
+          }
+          if (clusterId === undefined) {
+            setClusterId(clusters[0].id);
+          } else if (clusterId && !clusters.some((c) => c.id === clusterId)) {
+            setClusterId(null);
+          }
+        }, [clusters, clusterId]);
+
+        /* v11 第一次拿到星座后自动把「星座」抽屉打开一次：不覆盖已开着的抽屉，之后尊重用户自己的开关。 */
+        React.useEffect(() => {
+          if (!clusters.length) return;
+          try {
+            if (window.localStorage.getItem(CLUSTER_INTRO_KEY)) return;
+            window.localStorage.setItem(CLUSTER_INTRO_KEY, '1');
+            setLeftDrawer((prev) => {
+              if (prev) return prev;
+              try { window.localStorage.setItem(LEFT_KEY, 'clusters'); } catch (err) { /* ignore */ }
+              return 'clusters';
+            });
+          } catch (err) {
+            /* localStorage unavailable: still open it in this session */
+            setLeftDrawer((prev) => (prev ? prev : 'clusters'));
+          }
+        }, [clusters.length]);
+
+        React.useEffect(() => {
+          setClusterRename(null);
+        }, [clusterId, leftDrawer]);
+
+        /* ---------- 回想：面板开着时轻量轮询，新事件才触发动画 ---------- */
+
+        React.useEffect(() => {
+          if (!recallOn) return undefined;
+          let stopped = false;
+          let timer = null;
+          const schedule = (ms) => {
+            if (!stopped) timer = setTimeout(tick, ms);
+          };
+          async function tick() {
+            const stageEl = stageRef.current;
+            if (document.visibilityState === 'hidden' || !stageEl || stageEl.offsetParent === null || stageEl.clientWidth < 2) {
+              schedule(2000);
+              return;
+            }
+            try {
+              const since = recallSeqRef.current;
+              const payload = await apiRecalls(since);
+              if (stopped) return;
+              if (payload && payload.ok) {
+                const lastSeq = Number(payload.seq) || 0;
+                if (lastSeq < recallSeqRef.current) {
+                  recallSeqRef.current = 0;
+                  schedule(0);
+                  return;
+                }
+                if (Array.isArray(payload.events) && payload.events.length) {
+                  recallSeqRef.current = Math.max(recallSeqRef.current, lastSeq);
+                  setRecalls((prev) => {
+                    const map = new Map(prev.map((e) => [e.id, e]));
+                    for (const ev of payload.events) map.set(ev.id, ev);
+                    return Array.from(map.values())
+                      .sort((a, b) => (Number(a.seq) || 0) - (Number(b.seq) || 0))
+                      .slice(-30);
+                  });
+                  setRecallPickId(null);
+                }
+              }
+            } catch (err) {
+              /* 宿主暂时连不上时安静重试 */
+            }
+            schedule(2000);
+          }
+          tick();
+          return () => {
+            stopped = true;
+            clearTimeout(timer);
+          };
+        }, [recallOn]);
 
         React.useEffect(() => {
           refresh();
@@ -2805,6 +3877,15 @@ window.__ModuleLoader__.load({
               setSelId((cur) => (cur === id ? cur : id));
               setEditing(false);
               setDraft(null);
+            },
+            blank() {
+              /* 点空白：如果是星座聚焦或统计筛选状态，就取消它并回到整个银河；
+                 普通点空白仍只清选中星，镜头不动（保留 v10.18 的手感）。 */
+              const hadCluster = !!clusterIdRef.current;
+              const hadFilter = !!filterModeRef.current;
+              if (hadCluster) setClusterId(null);
+              if (hadFilter) setFilterMode(null);
+              if ((hadCluster || hadFilter) && apiRef.current) apiRef.current.fit();
             },
             link(a, b) {
               const current = dataRef.current;
@@ -2932,18 +4013,31 @@ window.__ModuleLoader__.load({
         /** 逐条索引：当前过滤条件下看得见的每一条记忆，按时间排好。 */
         const idxRows = React.useMemo(() => {
           const q = query.trim().toLowerCase();
+          const linked = new Set();
+          if (filterMode === 'iso') {
+            for (const l of data.links) {
+              linked.add(l.a);
+              linked.add(l.b);
+            }
+          }
           return data.nodes
             .filter((n) => !offKinds.has(n.kind))
+            .filter((n) => (
+              filterMode === 'iso' ? !linked.has(n.id)
+                : filterMode === 'cold' ? !!n.cold
+                  : filterMode === 'today' ? !!n.hitsToday
+                    : true
+            ))
             .filter((n) => !q || (n.title + ' ' + n.note + ' ' + (n.tags || []).join(' ')).toLowerCase().indexOf(q) >= 0)
             .slice()
             .sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0));
-        }, [data.nodes, query, offKinds]);
+        }, [data.nodes, data.links, query, offKinds, filterMode]);
 
         const idxPos = selId ? idxRows.findIndex((n) => n.id === selId) : -1;
 
         /* ---------- 利用度：孤岛 / 冷星 / 今日命中 / 补连线建议 ---------- */
 
-        const [isoMode, setIsoMode] = React.useState(false);
+        const isoMode = filterMode === 'iso';
 
         const [density, setDensity] = React.useState(() => {
           try {
@@ -2983,6 +4077,25 @@ window.__ModuleLoader__.load({
           }
         }, [gapFx]);
 
+        const [dustFx, setDustFx] = React.useState(() => {
+          try {
+            const raw = Number(window.localStorage.getItem(DUST_KEY));
+            if (DUST_STEPS.indexOf(raw) >= 0) return raw;
+          } catch (err) {
+            /* 隐私模式下 localStorage 会抛，忽略 */
+          }
+          return 1;
+        });
+
+        React.useEffect(() => {
+          if (apiRef.current && apiRef.current.setDustGain) apiRef.current.setDustGain(dustFx);
+          try {
+            window.localStorage.setItem(DUST_KEY, String(dustFx));
+          } catch (err) {
+            /* 同上 */
+          }
+        }, [dustFx]);
+
         const degMap = React.useMemo(() => {
           const map = new Map();
           for (const l of data.links) {
@@ -2997,9 +4110,132 @@ window.__ModuleLoader__.load({
         const coldNodes = React.useMemo(() => data.nodes.filter((n) => n.cold), [data.nodes]);
         const todayHits = React.useMemo(() => data.nodes.filter((n) => n.hitsToday), [data.nodes]);
 
+        const nodeById = React.useMemo(() => new Map(data.nodes.map((n) => [n.id, n])), [data.nodes]);
+        const activeCluster = React.useMemo(
+          () => (clusterId ? (clusters.find((c) => c.id === clusterId) || null) : null),
+          [clusters, clusterId]
+        );
+        /* 星座层：在「星座」抽屉或什么都没开的默认视图里显示当前星座；
+           切到索引 / 整理时让位，避免互相打架。 */
+        const clusterLayer = React.useMemo(() => {
+          if (!activeCluster) return null;
+          if (leftDrawer && leftDrawer !== 'clusters') return null;
+          return activeCluster;
+        }, [leftDrawer, activeCluster]);
+
+        const currentRecall = React.useMemo(() => {
+          if (!recallOn || !recalls.length) return null;
+          if (recallPickId) return recalls.find((e) => e.id === recallPickId) || recalls[recalls.length - 1];
+          return recalls[recalls.length - 1];
+        }, [recallOn, recalls, recallPickId]);
+
+        const recallEngineEntries = React.useMemo(() => {
+          if (!currentRecall) return null;
+          const hits = (Array.isArray(currentRecall.hits) ? currentRecall.hits : [])
+            .filter((h) => h && nodeById.has(h.id))
+            .slice()
+            .sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0));
+          if (!hits.length) return null;
+          return {
+            key: currentRecall.id,
+            hubId: hits[0].id,
+            entries: hits.map((h) => {
+              const s = Number(h.score) || 0;
+              const short = currentRecall.source === 'tool'
+                ? s.toFixed(2) + ' · 工具'
+                : s.toFixed(2) + (h.why === 'spread' ? ' · 扩' : h.why === 'match+spread' ? ' · 中+扩' : ' · 中');
+              return { id: h.id, score: s, why: h.why, short: short };
+            }),
+          };
+        }, [currentRecall, nodeById]);
+
+        const clusterFocusIds = React.useMemo(() => {
+          if (leftDrawer !== 'clusters' || !activeCluster) return null;
+          const ids = (activeCluster.members || []).filter((id) => nodeById.has(id));
+          return ids.length ? new Set(ids) : null;
+        }, [leftDrawer, activeCluster, nodeById]);
+
+        const modeIds = React.useMemo(() => {
+          if (filterMode === 'iso') return isoIds;
+          if (filterMode === 'cold') return new Set(coldNodes.map((n) => n.id));
+          if (filterMode === 'today') return new Set(todayHits.map((n) => n.id));
+          return null;
+        }, [filterMode, isoIds, coldNodes, todayHits]);
+
+        const emphasisIds = React.useMemo(() => {
+          const sets = [];
+          if (modeIds) sets.push(modeIds);
+          if (clusterFocusIds) sets.push(clusterFocusIds);
+          if (recallEngineEntries) sets.push(new Set(recallEngineEntries.entries.map((e) => e.id)));
+          if (!sets.length) return null;
+          const out = new Set();
+          for (const s of sets) for (const id of s) out.add(id);
+          return out;
+        }, [modeIds, clusterFocusIds, recallEngineEntries]);
+
+        const tidyVisible = React.useMemo(() => {
+          if (!tidy) return { merge: [], link: [], sleep: [] };
+          return {
+            merge: (tidy.merge || []).filter((c) => c && !tidySkip.has(c.id)),
+            link: (tidy.link || []).filter((c) => c && !tidySkip.has(c.id)),
+            sleep: (tidy.sleep || []).filter((c) => c && !tidySkip.has(c.id)),
+          };
+        }, [tidy, tidySkip]);
+
+        const glowIds = React.useMemo(() => {
+          const out = new Set();
+          if (recallEngineEntries) for (const e of recallEngineEntries.entries) out.add(e.id);
+          if (leftDrawer === 'tidy') {
+            for (const c of tidyVisible.merge.slice(0, 3)) { out.add(c.keepId); out.add(c.dropId); }
+            for (const c of tidyVisible.link.slice(0, 3)) { out.add(c.a); out.add(c.b); }
+          }
+          return out;
+        }, [recallEngineEntries, leftDrawer, tidyVisible]);
+
+        const tidyArcsForEngine = React.useMemo(() => {
+          if (leftDrawer !== 'tidy') return [];
+          const list = [];
+          for (const c of tidyVisible.merge.slice(0, 3)) {
+            if (!nodeById.has(c.keepId) || !nodeById.has(c.dropId)) continue;
+            list.push({
+              a: c.keepId, b: c.dropId, color: '#ffcf95', dash: [4, 4], alpha: 0.52, width: 1.05,
+              bend: 0.2, label: t('tidy.mergeBtn') + ' ' + Number(c.score || 0).toFixed(2), t: 0.5,
+            });
+          }
+          for (const c of tidyVisible.link.slice(0, 3)) {
+            if (!nodeById.has(c.a) || !nodeById.has(c.b)) continue;
+            list.push({
+              a: c.a, b: c.b, color: '#7fe3ff', dash: [3, 4], alpha: 0.36, width: 0.95,
+              bend: 0.14, label: t('tidy.linkBtn') + ' ' + Number(c.score || 0).toFixed(2), t: 0.5,
+            });
+          }
+          return list;
+        }, [leftDrawer, tidyVisible, nodeById, t]);
+
         React.useEffect(() => {
-          if (apiRef.current) apiRef.current.setEmphasis(isoMode ? isoIds : null);
-        }, [isoMode, isoIds]);
+          if (apiRef.current && apiRef.current.setEmphasis) apiRef.current.setEmphasis(emphasisIds);
+        }, [emphasisIds]);
+
+        React.useEffect(() => {
+          if (apiRef.current && apiRef.current.setFocusGlow) apiRef.current.setFocusGlow(glowIds);
+        }, [glowIds]);
+
+        React.useEffect(() => {
+          if (!apiRef.current || !apiRef.current.setConstellation) return;
+          if (clusterLayer) {
+            apiRef.current.setConstellation(clusterLayer.members || [], (KIND[clusterLayer.kind] || KIND.fact).c, clusterLayer.name);
+          } else {
+            apiRef.current.setConstellation(null);
+          }
+        }, [clusterLayer]);
+
+        React.useEffect(() => {
+          if (apiRef.current && apiRef.current.setRecall) apiRef.current.setRecall(recallEngineEntries);
+        }, [recallEngineEntries]);
+
+        React.useEffect(() => {
+          if (apiRef.current && apiRef.current.setTidyArcs) apiRef.current.setTidyArcs(tidyArcsForEngine);
+        }, [tidyArcsForEngine]);
 
         /** 给选中的孤星找 3 个最该连过去的邻居：标签重合优先，同类次之，时间近的再加一点。 */
         const suggestions = React.useMemo(() => {
@@ -3057,15 +4293,133 @@ window.__ModuleLoader__.load({
           });
         };
 
-        const toggleIndex = () => {
-          setIndexOn((prev) => {
-            const next = !prev;
+        const toggleLeft = (name) => {
+          setLookOpen(false);
+          setLeftDrawer((prev) => {
+            const next = prev === name ? null : name;
             try {
-              window.localStorage.setItem(INDEX_KEY, next ? 'on' : 'off');
+              window.localStorage.setItem(LEFT_KEY, next || 'off');
             } catch (err) {
               /* 存不住就只在这一轮里记着 */
             }
             return next;
+          });
+          setTidyEdit(null);
+        };
+        const toggleIndex = () => toggleLeft('index');
+        const toggleRecall = () => {
+          setLookOpen(false);
+          setRecallOn((prev) => {
+            const next = !prev;
+            try {
+              window.localStorage.setItem(RECALL_KEY, next ? 'on' : 'off');
+            } catch (err) {
+              /* 同上 */
+            }
+            return next;
+          });
+        };
+        const toggleFilterMode = (mode) => setFilterMode((cur) => (cur === mode ? null : mode));
+
+        const saveClusterRename = () => {
+          if (!activeCluster || !clusterRename || !String(clusterRename).trim()) return;
+          if (connRef.current !== 'ok') {
+            notify(t('offline.readonly'));
+            return;
+          }
+          apiPost('clusters', { action: 'rename', id: activeCluster.id, name: String(clusterRename).trim().slice(0, 40) })
+            .then((r) => {
+              if (!r) return;
+              if (Array.isArray(r.clusters)) setClusters(r.clusters);
+              setClusterRename(null);
+              notify(t('clusters.renamed'));
+            })
+            .catch((err) => notify(String(err && err.message ? err.message : err)));
+        };
+
+        const clearRecalls = () => {
+          apiPost('recall-clear', {})
+            .then((r) => {
+              if (!r) return;
+              recallSeqRef.current = Number(r.seq) || 0;
+              setRecalls([]);
+              setRecallPickId(null);
+              notify(t('recall.cleared'));
+            })
+            .catch((err) => notify(String(err && err.message ? err.message : err)));
+        };
+
+        const skipTidy = (id) => {
+          setTidySkip((prev) => {
+            const next = new Set(prev);
+            next.add(id);
+            return next;
+          });
+        };
+
+        const tidyLink = (c) => {
+          if (connRef.current !== 'ok') {
+            notify(t('offline.readonly'));
+            return;
+          }
+          mutate('link', { a: c.a, b: c.b, strength: 0.6 }).then((r) => {
+            if (r) notify(t('toast.linked'));
+          });
+        };
+
+        const tidyMerge = (c, text) => {
+          if (connRef.current !== 'ok') {
+            notify(t('offline.readonly'));
+            return;
+          }
+          mutate('merge', { keepId: c.keepId, dropId: c.dropId, text: text == null ? c.suggestedText : text }).then((r) => {
+            if (!r) return;
+            setTidyEdit(null);
+            if (selId === c.dropId) {
+              setSelId(null);
+              if (apiRef.current) apiRef.current.close();
+            }
+            notify(t('tidy.merged'));
+          });
+        };
+
+        const undoMerge = () => {
+          if (connRef.current !== 'ok') {
+            notify(t('offline.readonly'));
+            return;
+          }
+          apiPost('undo-merge', {})
+            .then((r) => {
+              if (!r) return;
+              notify(t('tidy.undone'));
+              refresh();
+            })
+            .catch((err) => {
+              notify(String(err && err.message ? err.message : err));
+              refreshTidy();
+            });
+        };
+
+        const setNodePinned = (node, pinned) => {
+          if (!node) return;
+          if (connRef.current !== 'ok') {
+            notify(t('offline.readonly'));
+            return;
+          }
+          mutate('write', { id: node.id, text: node.note, pinned: pinned }).then((r) => {
+            if (r) notify(pinned ? t('tidy.pinned') : t('toast.saved'));
+          });
+        };
+
+        const weakenNode = (node, amount) => {
+          if (!node) return;
+          if (connRef.current !== 'ok') {
+            notify(t('offline.readonly'));
+            return;
+          }
+          const next = clamp((Number(node.w) || 0.5) + (amount == null ? -0.15 : amount), 0.05, 1);
+          mutate('write', { id: node.id, text: node.note, weight: next }).then((r) => {
+            if (r) notify(t('tidy.weakened'));
           });
         };
 
@@ -3227,6 +4581,7 @@ window.__ModuleLoader__.load({
             refresh();
             return;
           }
+          if (e.ctrlKey || e.metaKey || e.altKey) return;
           if (e.key === 'Escape') {
             if (editing) {
               setEditing(false);
@@ -3247,6 +4602,15 @@ window.__ModuleLoader__.load({
           } else if (e.key === 'i' || e.key === 'I') {
             e.preventDefault();
             toggleIndex();
+          } else if (e.key === 'c' || e.key === 'C') {
+            e.preventDefault();
+            toggleLeft('clusters');
+          } else if (e.key === 't' || e.key === 'T') {
+            e.preventDefault();
+            toggleLeft('tidy');
+          } else if (e.key === 'v' || e.key === 'V') {
+            e.preventDefault();
+            toggleRecall();
           } else if (e.key === '+' || e.key === '=') {
             e.preventDefault();
             if (apiRef.current) apiRef.current.zoomBy(.82);
@@ -3419,7 +4783,7 @@ window.__ModuleLoader__.load({
           h('div', { className: 'dswmc-helpcard' },
             h('h2', null, t('help.title')),
             h('ol', null,
-              ['k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k7', 'k8', 'k9'].map((k) => h('li', { key: k }, t('help.' + k)))
+              ['k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k7', 'k8', 'k9', 'k10', 'k11'].map((k) => h('li', { key: k }, t('help.' + k)))
             ),
             h('div', { className: 'dswmc-hdata' },
               h('span', null, t('help.data')),
@@ -3440,6 +4804,493 @@ window.__ModuleLoader__.load({
                 : t('offline.banner') + (conn.error ? ' · ' + conn.error : '')
             );
 
+        /* ---------- 渲染前的派生块：左侧抽屉 / 回想抽屉 / 衰减卡 / 模式提示 ---------- */
+
+        const clockOf = (ms) => {
+          const d = new Date(Number(ms) || Date.now());
+          return String(d.getHours()).padStart(2, '0') + ':' +
+            String(d.getMinutes()).padStart(2, '0') + ':' +
+            String(d.getSeconds()).padStart(2, '0');
+        };
+
+        const clusterGlyph = (color) => h('svg', { className: 'dswmc-cglyph', viewBox: '0 0 24 24', fill: 'none' },
+          h('path', { d: 'M4 18L9 7l10 5M9 7l6 11', stroke: color, strokeWidth: .8, opacity: .5 }),
+          h('circle', { cx: 4, cy: 18, r: 1.5, fill: color }),
+          h('circle', { cx: 9, cy: 7, r: 1.8, fill: color }),
+          h('circle', { cx: 19, cy: 12, r: 1.4, fill: color }),
+          h('circle', { cx: 15, cy: 18, r: 1.3, fill: color })
+        );
+
+        let leftBody = null;
+        if (leftDrawer === 'index') {
+          leftBody = h(React.Fragment, null,
+            h('div', { className: 'dswmc-indexhead' },
+              h('h3', null,
+                t('index.title'),
+                h('small', null, t('index.sub')),
+                h('em', null, idxPos >= 0 ? (idxPos + 1) + '/' + idxRows.length : idxRows.length + ' ' + t('index.count'))
+              ),
+              h('div', { className: 'dswmc-idxnav' },
+                h('button', {
+                  title: t('action.prev') + ' · ↑',
+                  onClick() { if (apiRef.current) apiRef.current.nudge(-1); },
+                }, '◀ ' + t('action.prev')),
+                h('button', {
+                  title: t('action.next') + ' · ↓',
+                  onClick() { if (apiRef.current) apiRef.current.nudge(1); },
+                }, t('action.next') + ' ▶')
+              ),
+              h('p', { className: 'dswmc-indexhint' }, t('index.hint'))
+            ),
+            h('div', { className: 'dswmc-indexlist' },
+              idxRows.length
+                ? idxRows.map((n) => h('button', {
+                    key: n.id,
+                    'data-mid': n.id,
+                    className: 'dswmc-idxrow' + (n.id === selId ? ' on' : ''),
+                    title: fmt(day(n.t)) + ' · ' + kindName(n.kind) + ' · ' + Math.round(n.w * 100) + '%',
+                    onClick() { if (apiRef.current) apiRef.current.open(n.id); },
+                  },
+                    h('i', { className: 'dswmc-idxdot', style: { background: KIND[n.kind].c, color: KIND[n.kind].c } }),
+                    h('span', { className: 'dswmc-idxd' }, fmt(day(n.t)).slice(5)),
+                    h('span', { className: 'dswmc-idxt' }, n.title),
+                    h('span', { className: 'dswmc-idxw' },
+                      h('b', { style: { width: Math.round(n.w * 100) + '%', background: KIND[n.kind].c } })
+                    )
+                  ))
+                : h('div', { className: 'dswmc-idxempty' }, t('index.empty'))
+            )
+          );
+        } else if (leftDrawer === 'clusters') {
+          const rows = clusters.map((c) => {
+            const accent = (KIND[c.kind] || KIND.fact).c;
+            return h('button', {
+              key: c.id,
+              className: 'dswmc-crow' + (activeCluster && activeCluster.id === c.id ? ' on' : ''),
+              onClick() { setClusterId(c.id); },
+            },
+              clusterGlyph(accent),
+              h('span', { className: 'dswmc-cname' },
+                h('b', null, c.name),
+                h('small', null, c.count + ' ' + t('clusters.stars') + ' · ' + t('clusters.countAt') + fmt(c.lastAt || Date.now()).slice(5))
+              ),
+              h('span', { className: 'dswmc-cnum' }, c.count)
+            );
+          });
+          let detail = null;
+          let detailCard = null;
+          let detailMembers = null;
+          if (activeCluster) {
+            const c = activeCluster;
+            const members = (c.members || []).map((id) => nodeById.get(id)).filter(Boolean);
+            const preview = members.slice(0, 4);
+            detailCard = h('div', { className: 'dswmc-cfocus' },
+                h('h4', null, c.name, h('em', null, c.count + ' ' + t('clusters.stars'))),
+                h('p', null, c.blurb || ''),
+                c.tags && c.tags.length
+                  ? h('div', { className: 'dswmc-ctags' }, c.tags.map((tg) => h('span', { key: tg }, '#' + tg)))
+                  : null,
+                clusterRename != null
+                  ? h('div', { className: 'dswmc-crename' },
+                      h('input', {
+                        type: 'text', value: clusterRename, maxLength: 40,
+                        placeholder: t('clusters.namePlaceholder'), autoFocus: true,
+                        onChange(e) { setClusterRename(e.target.value); },
+                        onKeyDown(e) {
+                          if (e.nativeEvent && (e.nativeEvent.isComposing || e.keyCode === 229)) return;
+                          if (e.key === 'Enter') saveClusterRename();
+                          else if (e.key === 'Escape') setClusterRename(null);
+                        },
+                      }),
+                      h('button', { className: 'dswmc-cbtn primary small', onClick: saveClusterRename }, t('clusters.save')),
+                      h('button', { className: 'dswmc-cbtn small', onClick() { setClusterRename(null); } }, t('clusters.cancel'))
+                    )
+                  : h('div', { className: 'dswmc-cbtns' },
+                      h('button', { className: 'dswmc-cbtn primary', onClick() { if (apiRef.current && apiRef.current.focusMany && activeCluster) apiRef.current.focusMany(activeCluster.members || []); } }, t('clusters.focus')),
+                      h('button', { className: 'dswmc-cbtn', onClick() { setClusterRename(c.name); } }, t('clusters.rename')),
+                      h('button', { className: 'dswmc-cbtn', title: t('clusters.hint'), onClick() { setClusterId(null); if (apiRef.current) apiRef.current.fit(); } }, t('clusters.allSky'))
+                    )
+              );
+            detailMembers = preview.length
+              ? h('div', { className: 'dswmc-cmembers' },
+                  h('div', { className: 'dswmc-cmhead' }, t('clusters.members'), h('em', null, c.count + ' ' + t('clusters.stars'))),
+                  preview.map((n) => h('button', {
+                    key: n.id, className: 'dswmc-cmrow',
+                    onClick() { if (apiRef.current) apiRef.current.open(n.id); },
+                  },
+                    h('i', { style: { background: KIND[n.kind].c, color: KIND[n.kind].c } }),
+                    h('span', { className: 'dswmc-cmd' }, fmt(day(n.t)).slice(5)),
+                    h('span', { className: 'dswmc-cmt' }, n.title)
+                  )),
+                  members.length > preview.length
+                    ? h('div', { className: 'dswmc-cmmore' }, t('clusters.moreBefore') + (members.length - preview.length) + t('clusters.moreAfter'))
+                    : null
+                )
+              : null;
+            detail = detailMembers;
+          }
+          leftBody = h(React.Fragment, null,
+            h('div', { className: 'dswmc-indexhead' },
+              h('div', { className: 'dswmc-drow' },
+                h('h3', null, t('clusters.title'), h('small', null, t('clusters.sub'))),
+                h('span', { className: 'dswmc-dcount' }, clusters.length + ' ' + t('clusters.groups') + ' · ' + data.nodes.length + ' ' + t('clusters.stars'))
+              )
+            ),
+            h('p', { className: 'dswmc-drawerhint' }, t('clusters.hint')),
+            detailCard,
+            h('div', { className: 'dswmc-drawerscroll' },
+              detail,
+              rows.length ? h('div', { className: 'dswmc-csep' }, t('clusters.all')) : null,
+              rows.length ? rows : h('div', { className: 'dswmc-tempty' }, t('clusters.empty'))
+            )
+          );
+        } else if (leftDrawer === 'tidy') {
+          const tabCounts = { merge: tidyVisible.merge.length, link: tidyVisible.link.length, sleep: tidyVisible.sleep.length };
+          const tabs = ['merge', 'link', 'sleep'].map((k) => h('button', {
+            key: k,
+            className: 'dswmc-ttab' + (tidyTab === k ? ' on' : ''),
+            onClick() { setTidyTab(k); },
+          }, t('tidy.' + k), h('em', null, tabCounts[k])));
+
+          const renderMergeCard = (c, idx) => {
+            const na = nodeById.get(c.keepId);
+            const nb = nodeById.get(c.dropId);
+            if (!na || !nb) return null;
+            const editing = !!(tidyEdit && tidyEdit.id === c.id);
+            return h('div', { key: c.id, className: 'dswmc-tcard merge' },
+              h('div', { className: 'dswmc-tchead' },
+                h('span', { className: 'dswmc-ttype' }, t('tidy.merge')),
+                h('span', { className: 'dswmc-tsim' }, t('tidy.similar') + ' ' + Number(c.score || 0).toFixed(2)),
+                h('span', { className: 'dswmc-tnum' }, '#' + (idx + 1))
+              ),
+              h('div', { className: 'dswmc-tline' }, h('i', null, fmt(day(na.t)).slice(5) + ' · ' + kindName(na.kind)), na.note),
+              h('div', { className: 'dswmc-tline' }, h('i', null, fmt(day(nb.t)).slice(5) + ' · ' + kindName(nb.kind)), nb.note),
+              h('div', { className: 'dswmc-tsugg' }, h('span', null, t('tidy.suggest')), c.suggestedText || ''),
+              editing
+                ? h(React.Fragment, null,
+                    h('textarea', {
+                      className: 'dswmc-tedit', rows: 4, value: tidyEdit.text,
+                      onChange(e) { setTidyEdit({ id: c.id, text: e.target.value }); },
+                    }),
+                    h('div', { className: 'dswmc-tbtns' },
+                      h('button', { className: 'dswmc-tbtn primary', onClick() { tidyMerge(c, tidyEdit.text); } }, t('tidy.saveMerge')),
+                      h('button', { className: 'dswmc-tbtn', onClick() { setTidyEdit(null); } }, t('tidy.cancel'))
+                    )
+                  )
+                : h('div', { className: 'dswmc-tbtns' },
+                    h('button', { className: 'dswmc-tbtn primary', onClick() { tidyMerge(c); } }, t('tidy.mergeBtn')),
+                    h('button', { className: 'dswmc-tbtn', onClick() { setTidyEdit({ id: c.id, text: c.suggestedText || '' }); } }, t('tidy.editBtn')),
+                    h('button', { className: 'dswmc-tbtn ghost', onClick() { skipTidy(c.id); } }, t('tidy.skipBtn'))
+                  )
+            );
+          };
+
+          const renderLinkCard = (c, idx) => {
+            const na = nodeById.get(c.a);
+            const nb = nodeById.get(c.b);
+            if (!na || !nb) return null;
+            return h('div', { key: c.id, className: 'dswmc-tcard' },
+              h('div', { className: 'dswmc-tchead' },
+                h('span', { className: 'dswmc-ttype link' }, t('tidy.link')),
+                h('span', { className: 'dswmc-tsim' }, t('tidy.similar') + ' ' + Number(c.score || 0).toFixed(2)),
+                h('span', { className: 'dswmc-tnum' }, '#' + (idx + 1))
+              ),
+              h('div', { className: 'dswmc-tline' }, h('i', null, fmt(day(na.t)).slice(5) + ' · ' + kindName(na.kind)), na.note),
+              h('div', { className: 'dswmc-tline' }, h('i', null, fmt(day(nb.t)).slice(5) + ' · ' + kindName(nb.kind)), nb.note),
+              h('div', { className: 'dswmc-tsugg' }, h('span', null, t('tidy.shared')), (c.sharedTags || []).map((tg) => '#' + tg).join(' ')),
+              h('div', { className: 'dswmc-tbtns' },
+                h('button', { className: 'dswmc-tbtn primary', onClick() { tidyLink(c); } }, t('tidy.linkBtn')),
+                h('button', { className: 'dswmc-tbtn ghost', onClick() { skipTidy(c.id); } }, t('tidy.skipBtn'))
+              )
+            );
+          };
+
+          const renderSleepRow = (s) => {
+            const n = nodeById.get(s.id);
+            if (!n) return null;
+            const days = n.lastUsedAt ? Math.max(0, Math.round((Date.now() - n.lastUsedAt) / DAY)) : null;
+            return h('div', { key: s.id, className: 'dswmc-tsleeprow' },
+              h('span', { className: 'dswmc-tsname', onClick() { if (apiRef.current) apiRef.current.open(n.id); } }, n.title),
+              h('span', { className: 'dswmc-tsmeta' }, (days != null ? t('tidy.daysAgoBefore') + days + t('tidy.daysAgoAfter') : t('tidy.neverUsed')) + ' · w' + n.w.toFixed(2)),
+              h('button', { className: 'dswmc-tbtn', onClick() { weakenNode(n, -0.1); } }, t('tidy.weaken')),
+              h('button', { className: 'dswmc-tbtn warm', onClick() { setNodePinned(n, true); } }, t('tidy.pin'))
+            );
+          };
+
+          const policy = h('div', { className: 'dswmc-tpolicy' },
+            h('b', null, t('tidy.policyTitle')),
+            t('tidy.policy')
+          );
+          let tabBody;
+          if (!tidy) {
+            tabBody = h('div', { className: 'dswmc-tempty' }, t('tidy.loading'));
+          } else if (tidyTab === 'merge') {
+            tabBody = h(React.Fragment, null,
+              tidyVisible.merge.length
+                ? tidyVisible.merge.map(renderMergeCard)
+                : h('div', { className: 'dswmc-tempty' }, t('tidy.noMerge')),
+              policy
+            );
+          } else if (tidyTab === 'link') {
+            tabBody = h(React.Fragment, null,
+              tidyVisible.link.length
+                ? tidyVisible.link.map(renderLinkCard)
+                : h('div', { className: 'dswmc-tempty' }, t('tidy.noLink')),
+              policy
+            );
+          } else {
+            tabBody = h(React.Fragment, null,
+              h('p', { className: 'dswmc-drawerhint', style: { padding: '2px 4px 8px' } }, t('tidy.sleepHint')),
+              tidyVisible.sleep.length
+                ? tidyVisible.sleep.map(renderSleepRow)
+                : h('div', { className: 'dswmc-tempty' }, t('tidy.sleepEmpty')),
+              policy
+            );
+          }
+          leftBody = h(React.Fragment, null,
+            h('div', { className: 'dswmc-indexhead' },
+              h('div', { className: 'dswmc-drow' },
+                h('h3', null, t('tidy.title'), h('small', null, t('tidy.sub'))),
+                h('span', { className: 'dswmc-dcount' }, (tidy ? (tidyVisible.merge.length + tidyVisible.link.length + tidyVisible.sleep.length) : 0) + ' ' + t('tidy.suggestions'))
+              )
+            ),
+            h('div', { className: 'dswmc-ttabs' }, tabs),
+            h('div', { className: 'dswmc-tsummary' }, t('tidy.summary')),
+            h('div', { className: 'dswmc-drawerscroll' }, tabBody),
+            h('div', { className: 'dswmc-drawerfoot' },
+              t('tidy.footer'),
+              tidy && tidy.undo && tidy.undo.available
+                ? h('button', { className: 'dswmc-tbtn', style: { marginLeft: 'auto' }, onClick: undoMerge }, t('tidy.undo'))
+                : null
+            )
+          );
+        }
+
+        const leftPanel = h('div', {
+          className: 'dswmc-index' + (leftDrawer ? ' on' : '') + (leftDrawer && leftDrawer !== 'index' ? ' wide' : ''),
+          'aria-hidden': leftDrawer ? 'false' : 'true',
+        }, leftBody);
+
+        /* ---------- 回想抽屉 ---------- */
+
+        const recallHits = currentRecall && Array.isArray(currentRecall.hits) ? currentRecall.hits : [];
+        const recallMax = recallHits.reduce((m, hit) => Math.max(m, Number(hit.score) || 0), 0) || 1;
+        const recallRows = recallHits.map((hit, idx) => {
+          const n = nodeById.get(hit.id);
+          const color = n ? KIND[n.kind].c : '#9fb9d6';
+          const score = Number(hit.score) || 0;
+          const whyCls = hit.why === 'spread' ? 'spread' : hit.why === 'match+spread' ? 'both' : 'match';
+          const whyKey = whyCls === 'spread' ? 'recall.spread' : whyCls === 'both' ? 'recall.both' : 'recall.direct';
+          const bits = [];
+          if (Array.isArray(hit.matched) && hit.matched.length) bits.push(t('recall.match') + ' ' + hit.matched.slice(0, 3).join(' / '));
+          if (hit.via) {
+            const viaNode = nodeById.get(hit.via);
+            bits.push(t('recall.via') + '「' + (viaNode ? viaNode.title : hit.via) + '」');
+          }
+          const frac = Math.max(.06, Math.min(1, score / recallMax));
+          return h('button', {
+            key: hit.id,
+            className: 'dswmc-rrow' + (idx === 0 || selId === hit.id ? ' on' : ''),
+            onClick() { if (n && apiRef.current) apiRef.current.open(n.id); },
+          },
+            h('span', { className: 'dswmc-rdot', style: { color: color, background: color } }),
+            h('span', { className: 'dswmc-rmain' },
+              h('span', { className: 'dswmc-rtop' },
+                h('b', null, n ? n.title : hit.id),
+                h('span', { className: 'dswmc-rscore' }, score.toFixed(2))
+              ),
+              h('span', { className: 'dswmc-rmeta' },
+                h('span', { className: 'dswmc-rwhy ' + whyCls }, t(whyKey)),
+                h('span', null, bits.join(' · '))
+              ),
+              n ? h('span', { className: 'dswmc-rnote' }, n.note) : null,
+              h('span', { className: 'dswmc-rbar' },
+                h('i', { style: { width: Math.round(frac * 100) + '%', background: 'linear-gradient(90deg,' + hexA(color, .35) + ',' + hexA(color, .9) + ')' } })
+              )
+            )
+          );
+        });
+        const recallNear = currentRecall && Array.isArray(currentRecall.near) ? currentRecall.near : [];
+        const recallFootLeft = currentRecall
+          ? (recallNear.length
+              ? t('recall.nearBefore') + recallNear.length + t('recall.nearMid') + recallNear.map((x) => Number(x.score || 0).toFixed(2)).join(' / ') + t('recall.nearAfter')
+              : (currentRecall.source === 'tool' ? t('recall.tool') : t('recall.auto')))
+          : '';
+        const historyRows = recalls.slice().reverse().slice(0, 8).map((ev) => h('button', {
+          key: ev.id,
+          className: 'dswmc-hrow' + (currentRecall && ev.id === currentRecall.id ? ' on' : ''),
+          onClick() { setRecallPickId(ev.id); },
+        },
+          h('span', { className: 'dswmc-ht' }, clockOf(ev.at).slice(0, 5)),
+          h('span', { className: 'dswmc-hq' }, ev.query || '—'),
+          h('span', { className: 'dswmc-hn' }, (ev.hits ? ev.hits.length : 0) + ' ' + t('recall.unit'))
+        ));
+
+        let recallBody = null;
+        if (recallOn) {
+          if (!currentRecall) {
+            recallBody = h(React.Fragment, null,
+              h('div', { className: 'dswmc-rempty' }, t('recall.empty')),
+              recalls.length
+                ? h('div', { className: 'dswmc-rhist' },
+                    h('h4', null, t('recall.history'), h('em', null, t('recall.localOnly'))),
+                    historyRows
+                  )
+                : null
+            );
+          } else {
+            recallBody = h(React.Fragment, null,
+              h('div', { className: 'dswmc-rquery' },
+                h('span', null, t('recall.query')),
+                h('p', null, '\u201c' + (currentRecall.query || '') + '\u201d')
+              ),
+              h('div', { className: 'dswmc-rsec' },
+                t('recall.hits'), h('em', null, recallHits.length + ' ' + t('recall.unit')),
+                h('span', { className: 'dswmc-rsort' }, t('recall.sort'))
+              ),
+              h('div', { className: 'dswmc-rlist' },
+                recallHits.length
+                  ? recallRows
+                  : h('div', { className: 'dswmc-rempty' }, t('recall.emptyHits'))
+              ),
+              h('div', { className: 'dswmc-rfoot' },
+                h('span', null, recallFootLeft),
+                h('span', null, (Number(currentRecall.ms) || 0) + ' ms')
+              ),
+              h('div', { className: 'dswmc-rhist' },
+                h('h4', null,
+                  t('recall.history'), h('em', null, t('recall.localOnly')),
+                  h('button', { onClick: clearRecalls }, t('recall.clear'))
+                ),
+                historyRows
+              )
+            );
+          }
+        }
+        const recallDrawer = h('aside', {
+          className: 'dswmc-recall' + (recallOn ? ' on' : ''),
+          'aria-hidden': recallOn ? 'false' : 'true',
+        },
+          h('div', { className: 'dswmc-rhead' },
+            h('h3', null, t('recall.title'), h('small', null, t('recall.sub'))),
+            h('span', { className: 'dswmc-rlive' }, h('i'), t('recall.live'))
+          ),
+          h('div', { className: 'dswmc-rhint' }, t('recall.hint')),
+          recallBody
+        );
+
+        /* ---------- 衰减卡（整理模式 + 选中星） ---------- */
+
+        let healthCard = null;
+        if (leftDrawer === 'tidy' && spec) {
+          const color = KIND[spec.kind].c;
+          const hl = HALF_LIFE[spec.kind] || 180;
+          const w0 = Number(spec.w) || .5;
+          const pinned = spec.pinned === true;
+          const anchor = Number(spec.lastUsedAt) || day(spec.t) || Date.now();
+          const ageDays = Math.max(0, (Date.now() - anchor) / DAY);
+          const eff = pinned ? clamp(w0, 0, 1) : clamp(w0 * Math.pow(0.5, ageDays / hl), 0, 1);
+          const CW = 228, CH = 50, PML = 6, PMR = 6, PMT = 6, PMB = 8;
+          const span = Math.max(hl, ageDays * 1.1 || hl);
+          const px = (d) => PML + (d / span) * (CW - PML - PMR);
+          const py = (w) => CH - PMB - clamp(w, 0, 1) * (CH - PMT - PMB);
+          let line = '';
+          for (let i = 0; i <= 24; i++) {
+            const d = (span * i) / 24;
+            const w = pinned ? w0 : w0 * Math.pow(0.5, d / hl);
+            line += (i ? ' L ' : 'M ') + px(d).toFixed(1) + ' ' + py(w).toFixed(1);
+          }
+          const area = line + ' L ' + px(span).toFixed(1) + ' ' + (CH - PMB) + ' L ' + px(0).toFixed(1) + ' ' + (CH - PMB) + ' Z';
+          const todayX = px(ageDays);
+          const todayY = py(eff);
+          healthCard = h('div', { className: 'dswmc-health' },
+            h('div', { className: 'dswmc-hh' },
+              h('span', { className: 'dot', style: { background: color, color: color } }),
+              h('b', null, spec.title),
+              h('span', { className: 'tag' }, kindName(spec.kind) + ' · ' + (spec.pinned ? t('health.pinnedTag') : t('health.notPinned')))
+            ),
+            h('svg', { viewBox: '0 0 228 50', preserveAspectRatio: 'none' },
+              h('defs', null,
+                h('linearGradient', { id: 'mcDecayGrad', x1: '0', y1: '0', x2: '0', y2: '1' },
+                  h('stop', { offset: '0', stopColor: color, stopOpacity: '.26' }),
+                  h('stop', { offset: '1', stopColor: color, stopOpacity: '0' })
+                )
+              ),
+              h('line', { x1: 0, y1: CH - PMB, x2: CW, y2: CH - PMB, stroke: 'rgba(120,180,255,.12)', strokeWidth: 1 }),
+              h('path', { d: area, fill: 'url(#mcDecayGrad)' }),
+              h('path', { d: line, fill: 'none', stroke: color, strokeWidth: 1.2, opacity: .9 }),
+              h('line', { x1: todayX, y1: PMT - 2, x2: todayX, y2: CH - PMB, stroke: 'rgba(255,196,110,.42)', strokeDasharray: '2 3', strokeWidth: 1 }),
+              h('circle', { cx: todayX, cy: todayY, r: 4.2, fill: color, opacity: .18 }),
+              h('circle', { cx: todayX, cy: todayY, r: 2, fill: '#eafcff' })
+            ),
+            h('div', { className: 'dswmc-hmeta' },
+              h('span', null, t('health.halfLife') + ' ' + hl + ' ' + t('health.days')),
+              h('span', { className: 'now' }, t('health.today') + ' · ' + eff.toFixed(2)),
+              h('span', null, pinned ? t('health.noDecay') : ('+' + hl + ' ' + t('health.days') + ' → ' + (eff * 0.5).toFixed(2)))
+            ),
+            h('div', { className: 'dswmc-hact' },
+              h('button', { className: 'dswmc-tbtn warm', onClick() { setNodePinned(spec, !spec.pinned); } }, spec.pinned ? t('health.unpin') : t('health.pin')),
+              h('button', { className: 'dswmc-tbtn', disabled: spec.pinned, onClick() { weakenNode(spec, -0.15); } }, t('health.weaken')),
+              h('button', { className: 'dswmc-tbtn', onClick() { setCardOpen(true); } }, t('health.open'))
+            )
+          );
+        }
+
+        /* ---------- 模式提示条 ---------- */
+
+        let modeHint = null;
+        if (recallOn && currentRecall) {
+          modeHint = h('div', { className: 'dswmc-modehint' },
+            h('span', { className: 'mk' }),
+            h('b', null, t('mode.recall')),
+            h('span', null, recallHits.length + ' ' + t('mode.recallLit')),
+            h('small', null, (Number(currentRecall.ms) || 0) + ' ms · ' + clockOf(currentRecall.at))
+          );
+        } else if (leftDrawer === 'clusters' && activeCluster) {
+          modeHint = h('div', { className: 'dswmc-modehint' },
+            h('span', { className: 'mk' }),
+            h('span', null, t('mode.cluster')),
+            h('b', null, activeCluster.name),
+            h('small', null, activeCluster.count + ' ' + t('clusters.stars'))
+          );
+        } else if (leftDrawer === 'clusters' && !activeCluster) {
+          modeHint = h('div', { className: 'dswmc-modehint' },
+            h('span', { className: 'mk' }),
+            h('span', null, t('clusters.allSky'))
+          );
+        } else if (leftDrawer === 'tidy') {
+          modeHint = h('div', { className: 'dswmc-modehint warm' },
+            h('span', { className: 'mk' }),
+            h('b', null, t('mode.tidy')),
+            h('span', null, t('mode.tidyHint')),
+            h('small', null, t('mode.tidyHint2'))
+          );
+        }
+
+        const lookRow = (label, steps, cur, setter, labels) => h('div', { className: 'dswmc-lookrow' },
+          h('label', null, label),
+          h('div', { className: 'dswmc-seg' },
+            steps.map((v, i) => h('button', {
+              key: String(v),
+              className: cur === v ? 'on' : '',
+              onClick() { setter(v); },
+            }, labels[i]))
+          )
+        );
+        const lookPop = lookOpen
+          ? h('div', { className: 'dswmc-lookpop' },
+              h('div', { className: 'dswmc-lookhead' }, t('look.title'), h('small', null, 'LOOK')),
+              lookRow(t('look.density'), DENSITY_STEPS, density, setDensity, [t('density.low'), t('density.mid'), t('density.high')]),
+              lookRow(t('look.gap'), GAP_STEPS, gapFx, setGapFx, [t('density.low'), t('density.mid'), t('density.high')]),
+              lookRow(t('look.dust'), DUST_STEPS, dustFx, setDustFx, [t('dust.soft'), t('dust.mid'), t('dust.hard')]),
+              h('div', { className: 'dswmc-lookfoot' }, t('look.note'))
+            )
+          : null;
+
+        const stageClass = 'dswmc-stage' +
+          (recallOn ? ' has-recall' : '') +
+          (leftDrawer ? ' has-left' : '');
+
         return h(React.Fragment, null,
           h('style', { key: 'mc-css' }, CSS),
           h('div', { className: 'dswmc-root', key: 'mc-root' },
@@ -3447,10 +5298,24 @@ window.__ModuleLoader__.load({
               h('span', { className: 'dswmc-title' }, t('panel.title')),
               h('span', { className: 'dswmc-build' }, BUILD),
               h('span', { className: 'dswmc-stats' },
-                data.nodes.length + ' ' + t('unit.stars') + ' · ' + data.links.length + ' ' + t('unit.links') + ' · ' + span
-                  + ' · ' + t('use.today') + ' ' + todayHits.length
-                  + ' · ' + t('use.cold') + ' ' + coldNodes.length
-                  + ' · ' + t('use.iso') + ' ' + isoNodes.length
+                data.nodes.length + ' ' + t('unit.stars') + ' · ' + data.links.length + ' ' + t('unit.links') + ' · ' + span + ' · ',
+                h('button', {
+                  className: 'dswmc-statbtn' + (filterMode === 'today' ? ' on' : ''),
+                  title: t('filter.hint'),
+                  onClick() { toggleFilterMode('today'); },
+                }, t('use.today') + ' ' + todayHits.length),
+                ' · ',
+                h('button', {
+                  className: 'dswmc-statbtn' + (filterMode === 'cold' ? ' on' : ''),
+                  title: t('filter.hint'),
+                  onClick() { toggleFilterMode('cold'); },
+                }, t('use.cold') + ' ' + coldNodes.length),
+                ' · ',
+                h('button', {
+                  className: 'dswmc-statbtn' + (filterMode === 'iso' ? ' on' : ''),
+                  title: t('filter.hint'),
+                  onClick() { toggleFilterMode('iso'); },
+                }, t('use.iso') + ' ' + isoNodes.length)
               ),
               h('div', { className: 'dswmc-search' },
                 h('input', {
@@ -3483,7 +5348,7 @@ window.__ModuleLoader__.load({
             ),
             banner,
             h('div', {
-              className: 'dswmc-stage',
+              className: stageClass,
               ref: stageRef,
               tabIndex: 0,
               'data-panel': spec && cardOpen ? (noteOpenNow ? 'grow' : 'on') : 'off',
@@ -3500,74 +5365,83 @@ window.__ModuleLoader__.load({
                 : null,
 
               h('div', { className: 'dswmc-hud dswmc-tools' },
-                h('button', {
-                  className: 'dswmc-abtn' + (indexOn ? ' on' : ''),
-                  title: t('action.index'),
-                  onClick: toggleIndex,
-                }, t('action.index')),
-                h('button', {
-                  className: 'dswmc-abtn' + (spec && cardOpen ? ' on' : ''),
-                  title: t('detailToggle.hint'),
-                  style: spec ? null : { opacity: .45 },
-                  onClick() {
-                    if (!selId) {
-                      notify(t('detailToggle.pick'));
-                      return;
-                    }
-                    setCardOpen((v) => !v);
-                  },
-                }, t('detailToggle.label')),
-                h('button', {
-                  className: 'dswmc-abtn' + (isoMode ? ' on' : ''),
-                  title: t('use.isoHint'),
-                  onClick() { setIsoMode((v) => !v); },
-                }, t('use.iso') + ' ' + isoNodes.length),
-                h('button', {
-                  className: 'dswmc-abtn',
-                  title: t('density.hint'),
-                  onClick() {
-                    setDensity((cur) => {
-                      const i = DENSITY_STEPS.indexOf(cur);
-                      return DENSITY_STEPS[(i + 1) % DENSITY_STEPS.length];
-                    });
-                  },
-                }, t('use.density') + ' ' + (density <= 0.8 ? t('density.low') : density >= 1.2 ? t('density.high') : t('density.mid'))),
-                h('button', {
-                  className: 'dswmc-abtn',
-                  title: t('gap.hint'),
-                  onClick() {
-                    setGapFx((cur) => {
-                      const i = GAP_STEPS.indexOf(cur);
-                      return GAP_STEPS[(i + 1) % GAP_STEPS.length];
-                    });
-                  },
-                }, t('use.gap') + ' ' + (gapFx <= 1.2 ? t('density.low') : gapFx <= 2.1 ? t('density.mid') : t('density.high'))),
-                h('button', {
-                  className: 'dswmc-abtn' + (playing ? ' on' : ''),
-                  onClick() { if (apiRef.current) apiRef.current.togglePlay(); },
-                }, playing ? t('action.pause') : t('action.replay')),
-                h('button', {
-                  className: 'dswmc-abtn',
-                  onClick() {
-                    if (!apiRef.current) return;
-                    apiRef.current.createAtCursor();
-                  },
-                }, t('action.new')),
-                h('button', {
-                  className: 'dswmc-abtn',
-                  onClick() { if (apiRef.current) apiRef.current.fit(); },
-                }, t('action.fit')),
-                h('button', {
-                  className: 'dswmc-abtn',
-                  title: t('action.zoomIn'),
-                  onClick() { if (apiRef.current) apiRef.current.zoomBy(.82); },
-                }, t('action.zoomIn')),
-                h('button', {
-                  className: 'dswmc-abtn',
-                  title: t('action.zoomOut'),
-                  onClick() { if (apiRef.current) apiRef.current.zoomBy(1.22); },
-                }, t('action.zoomOut'))
+                h('div', { className: 'dswmc-toolgroup' },
+                  h('button', {
+                    className: 'dswmc-abtn' + (indexOn ? ' on' : ''),
+                    title: t('action.index'),
+                    onClick: toggleIndex,
+                  }, t('tool.index')),
+                  h('button', {
+                    className: 'dswmc-abtn' + (leftDrawer === 'clusters' ? ' on' : ''),
+                    title: t('clusters.hint'),
+                    onClick() { toggleLeft('clusters'); },
+                  }, t('tool.clusters')),
+                  h('button', {
+                    className: 'dswmc-abtn accent' + (leftDrawer === 'tidy' ? ' on' : ''),
+                    title: t('tidy.summary'),
+                    onClick() { toggleLeft('tidy'); },
+                  }, t('tool.tidy')),
+                  h('button', {
+                    className: 'dswmc-abtn' + (filterMode === 'iso' ? ' on' : ''),
+                    title: t('use.isoHint'),
+                    onClick() { toggleFilterMode('iso'); },
+                  }, t('tool.iso'), h('span', { className: 'dswmc-tn' }, isoNodes.length))
+                ),
+                h('div', { className: 'dswmc-toolgroup' },
+                  h('button', {
+                    className: 'dswmc-abtn' + (recallOn ? ' on' : ''),
+                    title: t('recall.toggleTitle'),
+                    onClick: toggleRecall,
+                  }, t('tool.recall')),
+                  h('button', {
+                    className: 'dswmc-abtn' + (spec && cardOpen ? ' on' : ''),
+                    title: t('detailToggle.hint'),
+                    style: spec ? null : { opacity: .45 },
+                    onClick() {
+                      if (!selId) {
+                        notify(t('detailToggle.pick'));
+                        return;
+                      }
+                      setCardOpen((v) => !v);
+                    },
+                  }, t('tool.detail')),
+                  h('button', {
+                    className: 'dswmc-abtn' + (lookOpen ? ' on' : ''),
+                    title: t('look.note'),
+                    onClick() { setLookOpen((v) => !v); },
+                  }, t('tool.look'))
+                ),
+                h('div', { className: 'dswmc-toolgroup' },
+                  h('button', {
+                    className: 'dswmc-abtn' + (playing ? ' on' : ''),
+                    onClick() { if (apiRef.current) apiRef.current.togglePlay(); },
+                  }, playing ? t('tool.pause') : t('tool.replay')),
+                  h('button', {
+                    className: 'dswmc-abtn',
+                    onClick() {
+                      if (!apiRef.current) return;
+                      apiRef.current.createAtCursor();
+                    },
+                  }, t('tool.new')),
+                  h('button', {
+                    className: 'dswmc-abtn',
+                    onClick() { if (apiRef.current) apiRef.current.fit(); },
+                  }, t('tool.fit')),
+                  h('button', {
+                    className: 'dswmc-abtn',
+                    title: t('action.zoomIn'),
+                    onClick() { if (apiRef.current) apiRef.current.zoomBy(.82); },
+                  }, t('action.zoomIn')),
+                  h('button', {
+                    className: 'dswmc-abtn',
+                    title: t('action.zoomOut'),
+                    onClick() { if (apiRef.current) apiRef.current.zoomBy(1.22); },
+                  }, t('action.zoomOut'))
+                )
               ),
+              lookOpen ? h('div', { className: 'dswmc-lookmask', onClick() { setLookOpen(false); } }) : null,
+              lookPop,
+              modeHint,
 
               h('div', { className: 'dswmc-hud dswmc-chips' },
                 KIND_ORDER.map((k) => h('button', {
@@ -3600,43 +5474,9 @@ window.__ModuleLoader__.load({
                   )
                 : null,
 
-              h('div', { className: 'dswmc-index' + (indexOn ? ' on' : ''), 'aria-hidden': indexOn ? 'false' : 'true' },                h('div', { className: 'dswmc-indexhead' },
-                  h('h3', null,
-                    t('index.title'),
-                    h('small', null, t('index.sub')),
-                    h('em', null, idxPos >= 0 ? (idxPos + 1) + '/' + idxRows.length : idxRows.length + ' ' + t('index.count'))
-                  ),
-                  h('div', { className: 'dswmc-idxnav' },
-                    h('button', {
-                      title: t('action.prev') + ' · ↑',
-                      onClick() { if (apiRef.current) apiRef.current.nudge(-1); },
-                    }, '◀ ' + t('action.prev')),
-                    h('button', {
-                      title: t('action.next') + ' · ↓',
-                      onClick() { if (apiRef.current) apiRef.current.nudge(1); },
-                    }, t('action.next') + ' ▶')
-                  ),
-                  h('p', { className: 'dswmc-indexhint' }, t('index.hint'))
-                ),
-                h('div', { className: 'dswmc-indexlist' },
-                  idxRows.length
-                    ? idxRows.map((n) => h('button', {
-                        key: n.id,
-                        'data-mid': n.id,
-                        className: 'dswmc-idxrow' + (n.id === selId ? ' on' : ''),
-                        title: fmt(day(n.t)) + ' · ' + kindName(n.kind) + ' · ' + Math.round(n.w * 100) + '%',
-                        onClick() { if (apiRef.current) apiRef.current.open(n.id); },
-                      },
-                        h('i', { className: 'dswmc-idxdot', style: { background: KIND[n.kind].c, color: KIND[n.kind].c } }),
-                        h('span', { className: 'dswmc-idxd' }, fmt(day(n.t)).slice(5)),
-                        h('span', { className: 'dswmc-idxt' }, n.title),
-                        h('span', { className: 'dswmc-idxw' },
-                          h('b', { style: { width: Math.round(n.w * 100) + '%', background: KIND[n.kind].c } })
-                        )
-                      ))
-                    : h('div', { className: 'dswmc-idxempty' }, t('index.empty'))
-                )
-              ),
+              leftPanel,
+              recallDrawer,
+              healthCard,
 
               hoverCard,
 

@@ -1,8 +1,8 @@
 {
   "name": "dsh-memory-constellation",
-  "version": "1.0.0",
+  "version": "11.0.0",
   "private": false,
-  "description": "跨会话长期记忆：可编辑、可连线、会衰减的记忆库 + 左侧栏星系可视化 + memory_* 工具 + 每步激活注入。Cross-session long-term memory for DSH: an editable, linkable, decaying memory store with a galaxy map.",
+  "description": "跨会话长期记忆：可编辑、可连线、会衰减的记忆库 + 星图可视化（星座 / 回想 / 整理）+ memory_* 工具 + 每步激活注入。Cross-session long-term memory for DeepSeek Harness: an editable, linkable, decaying memory store with a galaxy map, constellations, a live recall log and tidy suggestions.",
   "type": "module",
   "license": "MIT",
   "keywords": [
@@ -12,7 +12,8 @@
     "plugin",
     "memory",
     "long-term-memory",
-    "visualization"
+    "visualization",
+    "galaxy"
   ],
   "exports": {
     ".": "./index.js",
